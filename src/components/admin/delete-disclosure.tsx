@@ -1,4 +1,4 @@
-import { buttonClass } from "@/components/admin/ui";
+import { buttonClass } from "@/components/ui";
 
 /**
  * Two-step delete without JavaScript: "Delete" opens a confirmation, and only the button inside

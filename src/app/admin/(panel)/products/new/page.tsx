@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/admin/ui";
+import { PageHeader } from "@/components/ui";
 import { siteConfig } from "@/config/site";
 import type { Category } from "@/lib/admin/types";
 import { createClient } from "@/lib/supabase/server";

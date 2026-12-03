@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { DeleteDisclosure } from "@/components/admin/delete-disclosure";
 import { StockAdjustForm } from "@/components/admin/stock-adjust-form";
-import { Badge, Notice, PageHeader, buttonClass } from "@/components/admin/ui";
+import { Badge, Notice, PageHeader, buttonClass } from "@/components/ui";
 import { siteConfig } from "@/config/site";
 import { STATUS_LABEL, stockLabel, type Category, type ProductImageRow, type ProductRow } from "@/lib/admin/types";
 import { uuidSchema } from "@/lib/admin/validation";

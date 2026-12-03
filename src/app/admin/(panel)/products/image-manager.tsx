@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { buttonClass, inputClass, Notice } from "@/components/admin/ui";
+import { buttonClass, inputClass, Notice } from "@/components/ui";
 import { prepareProductImage } from "@/lib/image-resize";
 import { ACCEPTED_IMAGE_TYPES, newProductImagePath, PRODUCT_IMAGE_BUCKET } from "@/lib/images";
 import { createClient } from "@/lib/supabase/client";

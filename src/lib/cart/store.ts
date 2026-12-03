@@ -100,6 +100,37 @@ export function addToCart(line: Omit<CartLine, "quantity">, quantity: number): n
   return added;
 }
 
+/** Set a line to an exact quantity (clamped to its stock cap). Removes the line at zero. */
+export function setQuantity(productId: string, quantity: number) {
+  load();
+  const line = lines.find((l) => l.productId === productId);
+  if (!line) return;
+  const cap = Math.min(line.max ?? MAX_PER_LINE, MAX_PER_LINE);
+  const next = Math.min(Math.floor(quantity) || 0, cap);
+  if (next <= 0) return removeFromCart(productId);
+  if (next === line.quantity) return;
+  save(lines.map((l) => (l.productId === productId ? { ...l, quantity: next } : l)));
+}
+
+/** Replace stored display data with what the server just reported. Only writes when something changed. */
+export function syncLines(updates: Record<string, Partial<Pick<CartLine, "priceMinor" | "max" | "name" | "image" | "quantity" | "slug">>>) {
+  load();
+  let changed = false;
+  const next = lines.map((l) => {
+    const u = updates[l.productId];
+    if (!u) return l;
+    const merged = { ...l, ...u };
+    if ((Object.keys(u) as (keyof typeof u)[]).some((k) => merged[k] !== l[k])) changed = true;
+    return merged;
+  });
+  if (changed) save(next);
+}
+
+export function clearCart() {
+  load();
+  if (lines.length) save([]);
+}
+
 export function removeFromCart(productId: string) {
   load();
   save(lines.filter((l) => l.productId !== productId));

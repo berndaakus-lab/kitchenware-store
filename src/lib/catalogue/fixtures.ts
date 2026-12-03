@@ -109,6 +109,10 @@ export const fixtureSource: CatalogueSource = {
     };
   },
 
+  async byIds(ids) {
+    return PRODUCTS.filter((p) => ids.includes(`fx-${p.slug}`)).map(summary);
+  },
+
   async bestSellers(limit) {
     // Fixtures have no orders; pretend the first products sell best.
     return PRODUCTS.filter((p) => !soldOut(p)).slice(0, limit).map(summary);
@@ -120,6 +124,14 @@ export const fixtureSource: CatalogueSource = {
       ...c,
       productCount: PRODUCTS.filter((p) => p.category === c.slug).length,
     }));
+  },
+
+  async deliveryZones() {
+    return [
+      { id: "fx-zone-local", name: "Local delivery", feeMinor: 150000, freeOverMinor: 5000000 },
+      { id: "fx-zone-nearby", name: "Nearby towns", feeMinor: 350000, freeOverMinor: null },
+      { id: "fx-zone-pickup", name: "Store pickup", feeMinor: 0, freeOverMinor: null },
+    ];
   },
 
   async deliveryPromo() {

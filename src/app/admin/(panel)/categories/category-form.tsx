@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { idleState, type FormState } from "@/lib/admin/form-state";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/admin/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
 import type { Category } from "@/lib/admin/types";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;

@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { adjustStock } from "@/app/admin/(panel)/inventory/actions";
 import { idleState } from "@/lib/admin/form-state";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/admin/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
 
 export function StockAdjustForm({ productId, idPrefix }: { productId: string; idPrefix: string }) {
   const [state, action, pending] = useActionState(adjustStock, idleState);

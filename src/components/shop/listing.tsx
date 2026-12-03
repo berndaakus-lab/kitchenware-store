@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buttonClass } from "@/components/admin/ui";
+import { buttonClass } from "@/components/ui";
 import { hasActiveFilters, listQuery, parseListParams } from "@/lib/catalogue/params";
 import { browseProducts, getCategories } from "@/lib/catalogue/queries";
 import type { CategorySummary, ListParams } from "@/lib/catalogue/types";

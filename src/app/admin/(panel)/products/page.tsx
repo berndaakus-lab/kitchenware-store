@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Notice, PageHeader, buttonClass, inputClass } from "@/components/admin/ui";
+import { Badge, Notice, PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { STATUS_LABEL, stockLabel, type Category, type ProductRow, type ProductStatus } from "@/lib/admin/types";
 import { publicImageUrl } from "@/lib/images";
 import { formatMoney } from "@/lib/money";

@@ -5,7 +5,7 @@ import { ProductImage } from "@/components/shop/product-image";
 import { siteConfig } from "@/config/site";
 import { baseParams } from "@/lib/catalogue/params";
 import { getBestSellers, getCategories, getDeliveryPromo, listProducts } from "@/lib/catalogue/queries";
-import { buttonClass } from "@/components/admin/ui";
+import { buttonClass } from "@/components/ui";
 import { PageTransition } from "@/components/shop/page-transition";
 import { Reveal } from "@/components/shop/reveal";
 import { formatMoney } from "@/lib/money";

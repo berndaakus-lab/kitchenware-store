@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { DeleteDisclosure } from "@/components/admin/delete-disclosure";
-import { PageHeader } from "@/components/admin/ui";
+import { PageHeader } from "@/components/ui";
 import { uuidSchema } from "@/lib/admin/validation";
 import type { Category } from "@/lib/admin/types";
 import { createClient } from "@/lib/supabase/server";

@@ -8,6 +8,8 @@ export const siteConfig = {
   description: "Cookware, bakeware and kitchen tools, delivered to your door.",
   currency: process.env.NEXT_PUBLIC_CURRENCY ?? "NGN",
   locale: process.env.NEXT_PUBLIC_LOCALE ?? "en-NG",
+  /** Country code (digits, no +) added to local phone numbers typed at checkout. */
+  phoneCallingCode: (process.env.NEXT_PUBLIC_PHONE_CALLING_CODE ?? "234").replace(/\D/g, ""),
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   contact: {
     phone: optional(process.env.NEXT_PUBLIC_CONTACT_PHONE),

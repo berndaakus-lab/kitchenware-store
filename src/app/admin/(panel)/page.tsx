@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHeader, buttonClass } from "@/components/admin/ui";
+import { PageHeader, buttonClass } from "@/components/ui";
 import { LOW_STOCK_THRESHOLD } from "@/lib/admin/types";
 import { createClient } from "@/lib/supabase/server";
 

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Notice } from "@/components/admin/ui";
+import { Notice } from "@/components/ui";
 import { getAdmin, safeAdminNext } from "@/lib/admin/auth";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 import { siteConfig } from "@/config/site";

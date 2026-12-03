@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { StockAdjustForm } from "@/components/admin/stock-adjust-form";
-import { Badge, PageHeader, buttonClass } from "@/components/admin/ui";
+import { Badge, PageHeader, buttonClass } from "@/components/ui";
 import { LOW_STOCK_THRESHOLD, stockLabel, type ProductRow } from "@/lib/admin/types";
 import { createClient } from "@/lib/supabase/server";
 

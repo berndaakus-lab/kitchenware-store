@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { idleState } from "@/lib/admin/form-state";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/admin/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
 import { signIn } from "./actions";
 
 export function LoginForm({ next }: { next: string }) {

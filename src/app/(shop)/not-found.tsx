@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buttonClass } from "@/components/admin/ui";
+import { buttonClass } from "@/components/ui";
 
 export default function NotFound() {
   return (

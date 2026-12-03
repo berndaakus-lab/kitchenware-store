@@ -65,11 +65,13 @@ export async function createDb(opts: { seed?: boolean } = {}): Promise<Db> {
 /** Run a callback as a given database role / user, always restoring the superuser afterwards. */
 export async function as<T>(
   db: Db,
-  who: "anon" | { userId: string },
+  who: "anon" | "service" | { userId: string },
   fn: () => Promise<T>,
 ): Promise<T> {
   if (who === "anon") {
     await db.exec(`set role anon; select set_config('request.jwt.claim.sub', '', false);`);
+  } else if (who === "service") {
+    await db.exec(`set role service_role; select set_config('request.jwt.claim.sub', '', false);`);
   } else {
     await db.exec(
       `set role authenticated; select set_config('request.jwt.claim.sub', '${who.userId}', false);`,

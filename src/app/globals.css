@@ -207,6 +207,60 @@ p {
   animation: fade-up var(--dur-base) var(--ease-out) both;
 }
 
+/* Cart slide-over (native dialog). Enter 500ms ease-out, exit 300ms ease-in, backdrop fades. */
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(26rem, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  translate: 100% 0;
+  transition:
+    translate var(--dur-base) var(--ease-in),
+    display var(--dur-base) allow-discrete,
+    overlay var(--dur-base) allow-discrete;
+}
+.drawer[open] {
+  translate: 0 0;
+  transition:
+    translate var(--dur-slow) var(--ease-out),
+    display var(--dur-slow) allow-discrete,
+    overlay var(--dur-slow) allow-discrete;
+}
+.drawer::backdrop {
+  background: rgb(34 38 42 / 0.4);
+  opacity: 0;
+  transition:
+    opacity var(--dur-base) var(--ease-in),
+    display var(--dur-base) allow-discrete,
+    overlay var(--dur-base) allow-discrete;
+}
+.drawer[open]::backdrop {
+  opacity: 1;
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    display var(--dur-slow) allow-discrete,
+    overlay var(--dur-slow) allow-discrete;
+}
+@starting-style {
+  .drawer[open] {
+    translate: 100% 0;
+  }
+  .drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+/* The page behind a modal dialog does not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 /* Success mark: the check draws itself. */
 @keyframes draw {
   to {
@@ -277,6 +331,10 @@ p {
   }
   .skeleton::after {
     display: none;
+  }
+  .drawer,
+  .drawer::backdrop {
+    transition-duration: 0.01ms !important;
   }
   .draw-check {
     stroke-dashoffset: 0;

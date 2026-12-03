@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { addToCart, useQuantityInCart } from "@/lib/cart/store";
+import { openCart } from "@/lib/cart/ui";
 import { formatMoney } from "@/lib/money";
 
 type Props = {
@@ -121,9 +121,9 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
           <>{inCart} already in your cart. </>
         ) : null}
         {(message || inCart > 0) ? (
-          <Link href="/cart" className="font-medium text-enamel underline underline-offset-4">
+          <button type="button" onClick={openCart} className="inline-flex min-h-11 items-center font-medium text-enamel underline underline-offset-4">
             View cart
-          </Link>
+          </button>
         ) : null}
       </p>
 

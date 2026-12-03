@@ -27,7 +27,9 @@ npx supabase db push
 
 Or paste each migration file into the Supabase SQL editor, in order. Run `seed.sql` on development projects only.
 
-Migrations so far: `schema`, `functions_triggers`, `rls_and_grants`, `storage` (Phase 1), `adjust_stock` (Phase 2) and `storefront_queries` (Phase 3). The storefront calls `catalogue_list` and `best_sellers` from the last one, so `next build` fails with "Could not find the function public.catalogue_list" if it has not been applied to the database you build against. After applying it, wait a few seconds for Supabase to refresh its API schema (or run `notify pgrst, 'reload schema';` in the SQL editor).
+Migrations so far: `schema`, `functions_triggers`, `rls_and_grants`, `storage` (Phase 1), `adjust_stock` (Phase 2), `storefront_queries` (Phase 3) and `create_order` (Phase 4). The storefront calls `catalogue_list` and `best_sellers` from `storefront_queries`, so `next build` fails with "Could not find the function public.catalogue_list" if it has not been applied to the database you build against. After applying it, wait a few seconds for Supabase to refresh its API schema (or run `notify pgrst, 'reload schema';` in the SQL editor).
+
+Checkout (Phase 4) calls `create_order` with the service-role key, so `SUPABASE_SERVICE_ROLE_KEY` must be set on the server (Vercel: Production and Preview, never exposed to the browser). Without it, or without the migration, placing an order shows a calm "We couldn't place your order" message and nothing is created.
 
 ### Create the first admin
 

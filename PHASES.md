@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phases 0 to 2 done. Phase 3 (including the motion system) built and tested locally; waiting for review before Phase 4. Live checks (Supabase, Core Web Vitals on a deployed build) are still pending.
+**Overall:** Phases 0 to 3 done (approved). Phase 4 built and tested locally; waiting for review before Phase 5. Live checks (Supabase, Core Web Vitals on a deployed build) are still pending.
 
 ---
 
@@ -77,7 +77,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 3: Storefront browsing
-**Status:** Built and tested locally. Waiting for approval. Core Web Vitals need a deployed build to measure.
+**Status:** Done (approved). Core Web Vitals still need a deployed build to measure.
 
 **Deliverables**
 - [x] Motion system (`design-system/MOTION.md`): tokens, scroll reveals, staggered product entrances, hero entrance, image hover zoom, button feedback, skeleton shimmer, page transitions, cart count pulse, add-to-cart confirmation, newsletter success mark
@@ -102,22 +102,34 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 4: Cart and checkout
-**Status:** Not started
+**Status:** Built and tested locally. Waiting for approval. Live order creation needs the migration applied to a real Supabase project.
+
+**Decisions** (defaults, change on request)
+- Stock is checked when the order is created and decremented when payment is confirmed (Phase 5). No reservation or expiry job; if stock runs out between order and payment, the order is flagged for the owner instead.
+- Prices, fees and totals are never accepted from the browser. The browser sends product ids, quantities and a delivery zone; the database function prices everything.
+- A guest finds their order again through a secret link (only its hash is stored). Orders are never readable by order number alone.
+- Phone numbers are stored in international format; local numbers use the store country code (default 234).
+- The drawn check mark moves to Phase 5: an order that is only created is not yet confirmed.
 
 **Deliverables**
-- [ ] Motion: cart drawer (native dialog, slide and backdrop fade, focus kept), line add/remove/quantity changes, totals update, order confirmation with the drawn check (no delay on checkout steps)
-- [ ] Cart slide-over and cart page
-- [ ] Single-page guest checkout
-- [ ] Delivery zones and fees
-- [ ] Server-side validation and pricing
-- [ ] Order creation in `pending_payment`
+- [x] `create_order` database function (atomic, service-role only) with tests
+- [x] Cart store with price and stock re-validation against the server
+- [x] Cart slide-over (native dialog, slide and fade, focus kept) and cart page
+- [x] Single-page guest checkout (contact, delivery zone, address, summary)
+- [x] Delivery zones and fees (free-over threshold)
+- [x] Server-side validation and pricing
+- [x] Order creation in `pending_payment`, order page reached by secret link, payment hand-off placeholder
 
 **Acceptance criteria**
-- [ ] Server rejects tampered prices and quantities
-- [ ] Delivery fee follows the chosen zone
-- [ ] Guest checkout works end to end up to the payment hand-off
+- [x] Server rejects tampered prices and quantities _(prices are never accepted; quantities, stock, products and zones are checked in the database function; 26 database tests and 7 action tests)_
+- [x] Delivery fee follows the chosen zone _(tested at the threshold boundary; the checkout total updates as the zone changes)_
+- [ ] Guest checkout works end to end up to the payment hand-off _(the action, order function and order page are tested; the full path in a browser needs a real Supabase project)_
 
-**Summary:** _pending_
+**Summary**
+- Tests: 156 passing (26 new database tests for `create_order`, 7 for the place-order action running against the real function, 23 new unit tests for phone numbers, form validation, delivery fees and cart reconciliation). Typecheck, lint and `next build` pass.
+- Browser check with sample data: cart slide-over (focus moves in, page behind locked, closes cleanly), quantity changes and totals, checkout validation errors, delivery fee following the chosen zone, form values kept after an error, 375px layout with no horizontal scroll. A browser test caught a real bug the build missed (a "use server" file exported a plain object); fixed and re-tested.
+- Decisions: see above. Stock is checked at order creation and taken at payment (Phase 5); unpaid orders hold nothing.
+- Outstanding: the live path (order created in Supabase, order page via secret link) has not run against a real project; no rate limiting on checkout yet (Phase 9) beyond a honeypot; abandoned pending orders are not yet cleaned up (Phase 5/9); the order page says payment is being switched on until Phase 5; the drawn check mark and confirmation motion move to Phase 5; signed-in customers are not linked to orders until Phase 7.
 
 ---
 

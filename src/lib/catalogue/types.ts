@@ -48,6 +48,8 @@ export type ListParams = {
 
 export type ProductPage = { items: ProductSummary[]; total: number };
 
+export type DeliveryZone = { id: string; name: string; feeMinor: number; freeOverMinor: number | null };
+
 export type DeliveryPromo = { thresholdMinor: number; zoneName: string } | null;
 
 export type Availability = {
@@ -76,8 +78,11 @@ export function isReduced(p: Pick<ProductSummary, "priceMinor" | "compareAtMinor
 export interface CatalogueSource {
   list(params: ListParams, opts?: { featuredOnly?: boolean; excludeId?: string }): Promise<ProductPage>;
   bySlug(slug: string): Promise<ProductDetail | null>;
+  /** Current data for specific products (cart re-pricing). Ignores ids that are unknown or hidden. */
+  byIds(ids: string[]): Promise<ProductSummary[]>;
   bestSellers(limit: number): Promise<ProductSummary[]>;
   categories(): Promise<CategorySummary[]>;
   deliveryPromo(): Promise<DeliveryPromo>;
+  deliveryZones(): Promise<DeliveryZone[]>;
   slugs(): Promise<{ products: string[]; categories: string[] }>;
 }

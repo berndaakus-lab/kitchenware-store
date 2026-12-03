@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCartAdds, useCartCount } from "@/lib/cart/store";
+import { openCart } from "@/lib/cart/ui";
 
 export function CartLink() {
   const count = useCartCount();
@@ -11,6 +12,12 @@ export function CartLink() {
   return (
     <Link
       href="/cart"
+      // With JavaScript the cart slides in; without it (or with a modified click) the link goes to /cart.
+      onClick={(e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        openCart();
+      }}
       className="btn-motion inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium hover:bg-surface"
       aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart, empty"}
     >

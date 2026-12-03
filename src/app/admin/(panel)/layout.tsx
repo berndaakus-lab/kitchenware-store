@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin/admin-nav";
-import { buttonClass } from "@/components/admin/ui";
+import { buttonClass } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 import { siteConfig } from "@/config/site";
 import { signOut } from "./actions";

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, PageHeader, buttonClass } from "@/components/admin/ui";
+import { Badge, PageHeader, buttonClass } from "@/components/ui";
 import type { Category } from "@/lib/admin/types";
 import { createClient } from "@/lib/supabase/server";
 

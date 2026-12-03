@@ -8,6 +8,7 @@ import type {
   CatalogueSource,
   CategorySummary,
   DeliveryPromo,
+  DeliveryZone,
   ListParams,
   ProductDetail,
   ProductPage,
@@ -23,6 +24,7 @@ import type {
  */
 
 const EMPTY_PAGE: ProductPage = { items: [], total: 0 };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type ListRow = {
   id: string;
@@ -59,6 +61,30 @@ function toSummary(r: ListRow): ProductSummary {
     coverAlt: r.cover_alt,
     publishedAt: r.published_at,
   };
+}
+
+const PRODUCT_SUMMARY_SELECT = `id, slug, name, price_minor, compare_at_price_minor, stock_quantity, track_inventory,
+  is_available, is_featured, published_at,
+  category:categories(name, slug),
+  images:product_images(storage_path, alt, position, created_at)`;
+
+type SummaryRow = Omit<ListRow, "category_name" | "category_slug" | "cover_path" | "cover_alt" | "total_count"> & {
+  category: { name: string; slug: string } | { name: string; slug: string }[] | null;
+  images: { storage_path: string; alt: string | null; position: number; created_at: string }[] | null;
+};
+
+/** A product row fetched with PRODUCT_SUMMARY_SELECT, shaped like the catalogue_list result. */
+function rowToSummary(p: SummaryRow): ProductSummary {
+  const category = Array.isArray(p.category) ? p.category[0] : p.category;
+  const cover = [...(p.images ?? [])].sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at))[0];
+  return toSummary({
+    ...p,
+    category_name: category?.name ?? null,
+    category_slug: category?.slug ?? null,
+    cover_path: cover?.storage_path ?? null,
+    cover_alt: cover?.alt ?? null,
+    total_count: 0,
+  });
 }
 
 const supabaseSource: CatalogueSource = {
@@ -124,6 +150,17 @@ const supabaseSource: CatalogueSource = {
     } satisfies ProductDetail;
   },
 
+  async byIds(ids) {
+    const valid = ids.filter((id) => UUID.test(id));
+    if (valid.length === 0) return [];
+    const { data, error } = await createPublicClient()
+      .from("products")
+      .select(PRODUCT_SUMMARY_SELECT)
+      .in("id", valid);
+    if (error) throw new Error(`product lookup failed: ${error.message}`);
+    return ((data ?? []) as unknown as SummaryRow[]).map(rowToSummary);
+  },
+
   async bestSellers(limit) {
     const client = createPublicClient();
     const { data: ids, error } = await client.rpc("best_sellers", { p_limit: limit });
@@ -132,33 +169,12 @@ const supabaseSource: CatalogueSource = {
     if (order.length === 0) return [];
     const { data, error: listError } = await client
       .from("products")
-      .select(
-        `id, slug, name, price_minor, compare_at_price_minor, stock_quantity, track_inventory,
-         is_available, is_featured, published_at,
-         category:categories(name, slug),
-         images:product_images(storage_path, alt, position, created_at)`,
-      )
+      .select(PRODUCT_SUMMARY_SELECT)
       .in("id", order);
     if (listError) throw new Error(`best sellers lookup failed: ${listError.message}`);
-    const byId = new Map(
-      (data ?? []).map((p) => {
-        const category = Array.isArray(p.category) ? p.category[0] : p.category;
-        const cover = [...(p.images ?? [])].sort(
-          (a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at),
-        )[0];
-        const row: ListRow = {
-          id: p.id, slug: p.slug, name: p.name, price_minor: p.price_minor,
-          compare_at_price_minor: p.compare_at_price_minor, stock_quantity: p.stock_quantity,
-          track_inventory: p.track_inventory, is_available: p.is_available, is_featured: p.is_featured,
-          category_name: category?.name ?? null, category_slug: category?.slug ?? null,
-          cover_path: cover?.storage_path ?? null, cover_alt: cover?.alt ?? null,
-          published_at: p.published_at, total_count: 0,
-        };
-        return [p.id, row] as const;
-      }),
-    );
+    const byId = new Map(((data ?? []) as unknown as SummaryRow[]).map((p) => [p.id, rowToSummary(p)] as const));
     // Keep the ranking returned by best_sellers.
-    return order.flatMap((id) => (byId.has(id) ? [toSummary(byId.get(id)!)] : []));
+    return order.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
   },
 
   async categories() {
@@ -176,6 +192,17 @@ const supabaseSource: CatalogueSource = {
       description: c.description,
       productCount: (c.products as { count: number }[] | null)?.[0]?.count ?? 0,
     }));
+  },
+
+  async deliveryZones() {
+    const { data, error } = await createPublicClient()
+      .from("delivery_zones")
+      .select("id, name, fee_minor, free_over_minor")
+      .eq("is_active", true)
+      .order("position")
+      .order("name");
+    if (error) throw new Error(`delivery zones failed: ${error.message}`);
+    return (data ?? []).map((z) => ({ id: z.id, name: z.name, feeMinor: z.fee_minor, freeOverMinor: z.free_over_minor }));
   },
 
   async deliveryPromo() {
@@ -209,9 +236,11 @@ const supabaseSource: CatalogueSource = {
 const emptySource: CatalogueSource = {
   list: async () => EMPTY_PAGE,
   bySlug: async () => null,
+  byIds: async () => [],
   bestSellers: async () => [],
   categories: async () => [],
   deliveryPromo: async () => null,
+  deliveryZones: async () => [],
   slugs: async () => ({ products: [], categories: [] }),
 };
 
@@ -240,6 +269,11 @@ export async function browseProducts(params: ListParams): Promise<ProductPage> {
   return listProducts(params);
 }
 
+/** Current data for specific products. Uncached: used to re-price carts, so it must be live. */
+export async function getProductsByIds(ids: string[]): Promise<ProductSummary[]> {
+  return source().byIds(ids);
+}
+
 export async function getProduct(slug: string): Promise<ProductDetail | null> {
   "use cache";
   cacheTag("catalogue");
@@ -266,6 +300,13 @@ export async function getDeliveryPromo(): Promise<DeliveryPromo> {
   cacheTag("catalogue");
   cacheLife("hours");
   return source().deliveryPromo();
+}
+
+export async function getDeliveryZones(): Promise<DeliveryZone[]> {
+  "use cache";
+  cacheTag("catalogue");
+  cacheLife("hours");
+  return source().deliveryZones();
 }
 
 export async function getSlugs(): Promise<{ products: string[]; categories: string[] }> {

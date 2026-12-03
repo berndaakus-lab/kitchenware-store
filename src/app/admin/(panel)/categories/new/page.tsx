@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/admin/ui";
+import { PageHeader } from "@/components/ui";
 import { CategoryForm } from "../category-form";
 import { saveCategory } from "../actions";
 
