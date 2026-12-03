@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddToCart } from "@/components/shop/add-to-cart";
+import { PageTransition } from "@/components/shop/page-transition";
 import { Price } from "@/components/shop/price";
 import { ProductGallery } from "@/components/shop/product-gallery";
 import { ProductGrid } from "@/components/shop/product-tile";
@@ -42,9 +43,11 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
 // while the product itself, which is cached, streams in.
 export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
   return (
-    <Suspense fallback={<ProductSkeleton />}>
-      <ProductView params={params} />
-    </Suspense>
+    <PageTransition>
+      <Suspense fallback={<ProductSkeleton />}>
+        <ProductView params={params} />
+      </Suspense>
+    </PageTransition>
   );
 }
 
@@ -53,11 +56,11 @@ function ProductSkeleton() {
     <div className="mx-auto w-full max-w-6xl px-5 pb-8 pt-6 sm:px-8" aria-busy="true">
       <div className="mb-6 h-11" />
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-        <div className="aspect-square rounded-md bg-surface" />
+        <div className="skeleton aspect-square rounded-md" />
         <div>
-          <div className="h-10 w-3/4 rounded-sm bg-surface" />
-          <div className="mt-4 h-6 w-1/4 rounded-sm bg-surface" />
-          <div className="mt-8 h-11 w-2/3 rounded-md bg-surface" />
+          <div className="skeleton h-10 w-3/4 rounded-sm" />
+          <div className="skeleton mt-4 h-6 w-1/4 rounded-sm" />
+          <div className="skeleton mt-8 h-11 w-2/3 rounded-md" />
         </div>
       </div>
     </div>

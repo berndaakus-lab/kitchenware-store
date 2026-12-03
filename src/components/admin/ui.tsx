@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "btn-motion inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-enamel text-on-enamel hover:bg-enamel-strong",

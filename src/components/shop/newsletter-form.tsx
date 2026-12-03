@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { subscribeNewsletter } from "@/app/actions/newsletter";
 import { idleState } from "@/lib/admin/form-state";
+import { SuccessMark } from "./success-mark";
 
 export function NewsletterForm() {
   const [state, action, pending] = useActionState(subscribeNewsletter, idleState);
@@ -10,7 +11,8 @@ export function NewsletterForm() {
 
   if (state.status === "success") {
     return (
-      <p role="status" className="text-base font-medium">
+      <p role="status" className="fade-up flex items-center gap-3 text-base font-medium">
+        <SuccessMark />
         {state.message}
       </p>
     );
@@ -37,7 +39,7 @@ export function NewsletterForm() {
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 shrink-0 rounded-md bg-enamel px-4 text-sm font-medium text-on-enamel hover:bg-enamel-strong disabled:opacity-60"
+          className="btn-motion min-h-11 shrink-0 rounded-md bg-enamel px-4 text-sm font-medium text-on-enamel hover:bg-enamel-strong disabled:opacity-60"
         >
           {pending ? "Joining" : "Join the list"}
         </button>

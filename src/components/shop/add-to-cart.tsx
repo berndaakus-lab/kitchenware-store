@@ -22,6 +22,8 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
 
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState<string | null>(null);
+  const [justAdded, setJustAdded] = useState(false);
+  const [tick, setTick] = useState(0);
   const [barVisible, setBarVisible] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -33,6 +35,13 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
     io.observe(el);
     return () => io.disconnect();
   }, [purchasable]);
+
+  // The button confirms for a moment, then returns to its normal label.
+  useEffect(() => {
+    if (!justAdded) return;
+    const t = setTimeout(() => setJustAdded(false), 1400);
+    return () => clearTimeout(t);
+  }, [justAdded, tick]);
 
   if (!purchasable) {
     return (
@@ -52,6 +61,8 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
       q,
     );
     setQuantity(1);
+    setJustAdded(true);
+    setTick((n) => n + 1);
     setMessage(
       added < q
         ? `Added ${added}. That's all we have in stock.`
@@ -59,7 +70,7 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
     );
   }
 
-  const stepper = "inline-flex size-11 items-center justify-center text-lg hover:bg-surface disabled:opacity-40";
+  const stepper = "btn-motion inline-flex size-11 items-center justify-center text-lg hover:bg-surface disabled:opacity-40";
 
   return (
     <div>
@@ -93,13 +104,15 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
           type="button"
           onClick={add}
           disabled={remaining === 0}
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-enamel px-6 text-base font-medium text-on-enamel hover:bg-enamel-strong disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+          className="btn-motion inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-enamel px-6 text-base font-medium text-on-enamel hover:bg-enamel-strong disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-40 sm:flex-none"
         >
-          Add to cart
+          <span key={justAdded ? "added" : "add"} className={justAdded ? "fade-up" : undefined}>
+            {justAdded ? "Added" : "Add to cart"}
+          </span>
         </button>
       </div>
 
-      <p role="status" className="mt-3 min-h-6 text-sm">
+      <p key={tick} role="status" className={`mt-3 min-h-6 text-sm ${tick > 0 ? "fade-up" : ""}`}>
         {remaining === 0 ? (
           <>You have all {inCart} we have in your cart. </>
         ) : message ? (
@@ -117,7 +130,7 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
       {/* Phones: the button stays within reach after scrolling past it. */}
       <div
         aria-hidden={!barVisible}
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-5 py-3 transition-transform duration-200 sm:hidden ${barVisible ? "translate-y-0" : "translate-y-full"}`}
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-5 py-3 transition-transform duration-[var(--dur-base)] ease-[var(--ease-out)] sm:hidden ${barVisible ? "translate-y-0" : "translate-y-full"}`}
       >
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
@@ -129,9 +142,9 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
             tabIndex={barVisible ? 0 : -1}
             onClick={add}
             disabled={remaining === 0}
-            className="min-h-11 shrink-0 rounded-md bg-enamel px-5 text-base font-medium text-on-enamel hover:bg-enamel-strong disabled:opacity-50"
+            className="btn-motion min-h-11 shrink-0 rounded-md bg-enamel px-5 text-base font-medium text-on-enamel hover:bg-enamel-strong disabled:opacity-50"
           >
-            Add to cart
+            {justAdded ? "Added" : "Add to cart"}
           </button>
         </div>
       </div>

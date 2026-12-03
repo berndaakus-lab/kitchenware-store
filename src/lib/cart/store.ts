@@ -23,6 +23,8 @@ const MAX_PER_LINE = 99;
 const EMPTY: CartLine[] = [];
 
 let lines: CartLine[] = EMPTY;
+/** Counts successful adds in this page view, so the header can pulse for real adds only. */
+let adds = 0;
 let loaded = false;
 const listeners = new Set<() => void>();
 
@@ -89,6 +91,7 @@ export function addToCart(line: Omit<CartLine, "quantity">, quantity: number): n
   const next = Math.min(have + Math.max(1, Math.floor(quantity)), cap);
   const added = next - have;
   if (added <= 0) return 0;
+  adds += 1;
   save(
     existing
       ? lines.map((l) => (l.productId === line.productId ? { ...l, ...line, quantity: next } : l))
@@ -104,6 +107,10 @@ export function removeFromCart(productId: string) {
 
 export function useCartLines(): CartLine[] {
   return useSyncExternalStore(subscribe, () => lines, () => EMPTY);
+}
+
+export function useCartAdds(): number {
+  return useSyncExternalStore(subscribe, () => adds, () => 0);
 }
 
 export function useCartCount(): number {

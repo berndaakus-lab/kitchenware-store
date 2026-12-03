@@ -16,6 +16,15 @@
   --on-enamel: #f6f7f2; /* text on enamel, 7.0:1 */
   --brass: #a98b4f; /* decoration only (rules, marks). 2.7:1, fails text contrast: never use for words */
   --pepper: #b8402a; /* sale, low stock and errors only, 4.6:1 on paper */
+
+  /* Motion tokens. Source of truth: design-system/MOTION.md */
+  --dur-quick: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 500ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.3, 0, 1, 1);
+  --reveal-distance: 16px;
+  --stagger: 60ms;
 }
 
 @theme inline {
@@ -88,6 +97,168 @@ p {
   outline-offset: 3px;
 }
 
+
+/* ---------------------------------------------------------------------------
+   Motion. Only transform and opacity animate. See design-system/MOTION.md.
+   --------------------------------------------------------------------------- */
+
+/* Buttons and links that look like buttons: colour in 150ms, press scales to 0.98. */
+.btn-motion {
+  transition:
+    background-color var(--dur-quick) var(--ease-out),
+    border-color var(--dur-quick) var(--ease-out),
+    color var(--dur-quick) var(--ease-out),
+    transform var(--dur-quick) var(--ease-out);
+}
+.btn-motion:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Scroll reveal. The Reveal component arms an element only if it starts below the fold, so
+   nothing is hidden before JavaScript runs and nothing on the first screen is ever delayed. */
+[data-reveal][data-armed]:not([data-revealed]) {
+  opacity: 0;
+  transform: translateY(var(--reveal-distance));
+}
+[data-reveal][data-armed][data-revealed] {
+  transition:
+    opacity var(--dur-slow) var(--ease-out) var(--reveal-delay, 0ms),
+    transform var(--dur-slow) var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+/* Hero entrance: pure CSS, runs on load, staggered by 60ms. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-in {
+  animation: rise-in 400ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+/* The photograph never fades (so it cannot delay the largest paint); it only settles. */
+@keyframes settle {
+  from {
+    transform: scale(1.03);
+  }
+  to {
+    transform: none;
+  }
+}
+.hero-settle {
+  animation: settle 700ms var(--ease-out) both;
+}
+
+/* Image zoom on hover, for devices that can hover. */
+@media (hover: hover) {
+  .zoom-img {
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+  .group:hover .zoom-img {
+    transform: scale(1.04);
+  }
+}
+
+/* Loading skeleton. The shimmer is a transformed overlay, so it never repaints. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: shimmer 1.6s var(--ease-out) infinite;
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Cart count pulse and message fade. */
+@keyframes bump {
+  40% {
+    transform: scale(1.18);
+  }
+}
+.bump {
+  animation: bump var(--dur-base) var(--ease-out);
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-up {
+  animation: fade-up var(--dur-base) var(--ease-out) both;
+}
+
+/* Success mark: the check draws itself. */
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.draw-check {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: draw var(--dur-base) var(--ease-out) 120ms forwards;
+}
+
+/* Page transitions (React ViewTransition): a short fade and 8px rise; the header stays put. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root) {
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-rise {
+  from {
+    transform: translateY(8px);
+  }
+}
+::view-transition-old(.page-out) {
+  animation: 120ms var(--ease-in) both page-fade reverse;
+}
+::view-transition-new(.page-in) {
+  animation:
+    var(--dur-base) var(--ease-out) 120ms both page-fade,
+    var(--dur-base) var(--ease-out) 120ms both page-rise;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -96,5 +267,24 @@ p {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .zoom-img {
+    transform: none !important;
+  }
+  .skeleton::after {
+    display: none;
+  }
+  .draw-check {
+    stroke-dashoffset: 0;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }

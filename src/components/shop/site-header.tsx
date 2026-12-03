@@ -6,7 +6,7 @@ import { CartLink } from "./cart-link";
 export async function SiteHeader() {
   const categories = await getCategories();
   return (
-    <header className="border-b border-line">
+    <header className="border-b border-line" style={{ viewTransitionName: "site-header" }}>
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 pt-3 sm:px-8 sm:pt-4">
         <Link href="/" className="font-display text-heading leading-none">
           {siteConfig.name}
@@ -32,7 +32,7 @@ export async function SiteHeader() {
           />
           <button
             type="submit"
-            className="min-h-11 shrink-0 rounded-md border border-line-strong px-4 text-sm font-medium hover:bg-surface"
+            className="min-h-11 btn-motion shrink-0 rounded-md border border-line-strong px-4 text-sm font-medium hover:bg-surface"
           >
             Search
           </button>

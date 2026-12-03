@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Listing, ListingFallback } from "@/components/shop/listing";
+import { PageTransition } from "@/components/shop/page-transition";
 import { getCategory, getSlugs } from "@/lib/catalogue/queries";
 
 // A dynamic route needs at least one known value to prerender. With an empty catalogue the
@@ -25,9 +26,11 @@ export async function generateMetadata({ params }: PageProps<"/categories/[slug]
 // The URL is read inside Suspense so the page frame can show instantly (see the product page).
 export default function CategoryPage({ params, searchParams }: PageProps<"/categories/[slug]">) {
   return (
-    <Suspense fallback={<div className="mx-auto w-full max-w-6xl px-5 pb-8 pt-10 sm:px-8"><div className="mb-8 h-10 w-1/3 rounded-sm bg-surface" /><ListingFallback /></div>}>
-      <CategoryView params={params} searchParams={searchParams} />
-    </Suspense>
+    <PageTransition>
+      <Suspense fallback={<div className="mx-auto w-full max-w-6xl px-5 pb-8 pt-10 sm:px-8"><div className="mb-8 skeleton h-10 w-1/3 rounded-sm" /><ListingFallback /></div>}>
+        <CategoryView params={params} searchParams={searchParams} />
+      </Suspense>
+    </PageTransition>
   );
 }
 

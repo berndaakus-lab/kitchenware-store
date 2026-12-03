@@ -54,7 +54,7 @@ Colour never carries meaning alone: sale and stock states always include text.
 
 ## Motion
 
-Only responses to a person's action: the cart opening, a quantity changing, an item added. 150 to 250ms, ease-out. No scroll-triggered entrances, no hover animation on every card. `prefers-reduced-motion` is respected globally.
+Superseded by `MOTION.md` (Premium archetype: scroll reveals, staggered entrances, page transitions and cart feedback, all limited to `transform` and `opacity`, with the first screen and checkout never delayed). The original rule, motion only in response to an action, was relaxed at the owner's request. `prefers-reduced-motion` is respected globally.
 
 ## Imagery
 

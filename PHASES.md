@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phases 0 to 2 done. Phase 3 built and tested locally; waiting for review before Phase 4. Live checks (Supabase, Core Web Vitals on a deployed build) are still pending.
+**Overall:** Phases 0 to 2 done. Phase 3 (including the motion system) built and tested locally; waiting for review before Phase 4. Live checks (Supabase, Core Web Vitals on a deployed build) are still pending.
 
 ---
 
@@ -80,6 +80,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 **Status:** Built and tested locally. Waiting for approval. Core Web Vitals need a deployed build to measure.
 
 **Deliverables**
+- [x] Motion system (`design-system/MOTION.md`): tokens, scroll reveals, staggered product entrances, hero entrance, image hover zoom, button feedback, skeleton shimmer, page transitions, cart count pulse, add-to-cart confirmation, newsletter success mark
 - [x] Homepage (hero, featured, categories, new arrivals, best sellers, promo, brand intro, newsletter, footer)
 - [x] Category pages, search, filters, sorting, pagination (plain GET form, works without JavaScript)
 - [x] Product page (gallery, price, availability, quantity, add to cart, sticky mobile bar, specs, related products)
@@ -94,6 +95,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Summary**
 - Tests: 91 passing (19 new database tests for search, filters, sorting, pagination and best sellers; 12 new unit tests for URL parameters and availability). Typecheck, lint and `next build` pass. Browser check with sample data: homepage, shop, category and product pages, add to cart with stock cap, sold-out product, empty search, 375px layout with the sticky add-to-cart bar.
+- Motion (added after the first review): Premium archetype, 150/300/500ms and one signature curve. Only transform and opacity animate; the first screen is never reveal-gated; content is visible without JavaScript; reduced motion respected; view transitions are a short fade and rise with the header held still. See `design-system/MOTION.md`. Drawers, modals and order confirmation are scheduled for Phases 4 and 5 where those screens exist.
 - Sample data: `CATALOGUE_FIXTURES=1` (development only, ignored in production) shows a built-in catalogue without Supabase.
 - Outstanding: nothing here has run against a real Supabase project yet; Core Web Vitals not measured; testimonials omitted (none supplied); brand copy on the homepage is placeholder; contact and social links appear only when the NEXT_PUBLIC_CONTACT_* and NEXT_PUBLIC_SOCIAL_* variables are set; unknown product URLs return the 404 page with a noindex tag rather than an HTTP 404 status (a side effect of streaming the page frame instantly); orders will need to call `updateTag("catalogue")` when stock changes (Phase 4/5); newsletter rate limiting and confirmation email come in Phases 8 and 9.
 
@@ -103,6 +105,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 **Status:** Not started
 
 **Deliverables**
+- [ ] Motion: cart drawer (native dialog, slide and backdrop fade, focus kept), line add/remove/quantity changes, totals update, order confirmation with the drawn check (no delay on checkout steps)
 - [ ] Cart slide-over and cart page
 - [ ] Single-page guest checkout
 - [ ] Delivery zones and fees
@@ -122,6 +125,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 **Status:** Not started
 
 **Deliverables**
+- [ ] Motion: payment pending and success states (drawn check, calm message rise), no animation that blocks the Pay button
 - [ ] Payment initialisation
 - [ ] Callback verification (server-side)
 - [ ] Webhook with signature check
@@ -144,6 +148,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 **Status:** Not started
 
 **Deliverables**
+- [ ] Motion: admin dialogs and toasts use the same tokens (quick, no decorative effects)
 - [ ] Order list and detail
 - [ ] Status updates with history and delivery info
 - [ ] Customer list and order history

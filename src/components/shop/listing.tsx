@@ -210,13 +210,13 @@ export async function Listing({
 export function ListingFallback() {
   return (
     <div className="grid gap-8 lg:grid-cols-[15rem_1fr] lg:gap-12" aria-busy="true">
-      <div className="h-11 rounded-md bg-surface lg:h-64" />
+      <div className="skeleton h-11 rounded-md lg:h-64" />
       <ul className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
         {Array.from({ length: 8 }, (_, i) => (
           <li key={i}>
-            <div className="aspect-[4/5] rounded-md bg-surface" />
-            <div className="mt-3 h-4 w-3/4 rounded-sm bg-surface" />
-            <div className="mt-2 h-4 w-1/3 rounded-sm bg-surface" />
+            <div className="skeleton aspect-[4/5] rounded-md" />
+            <div className="skeleton mt-3 h-4 w-3/4 rounded-sm" />
+            <div className="skeleton mt-2 h-4 w-1/3 rounded-sm" />
           </li>
         ))}
       </ul>
