@@ -1,26 +1,97 @@
 @import "tailwindcss";
 
+/*
+  Design tokens. Source of truth: design-system/MASTER.md.
+  Components use the semantic names (paper, ink, enamel...), never raw hex values.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #e9eae4; /* limewash: page background */
+  --surface: #f4f5f1; /* raised areas: cart, forms, filters */
+  --ink: #22262a; /* cast iron: text */
+  --ink-muted: #565d58; /* secondary text, 5.6:1 on paper */
+  --line: #c9cbc2; /* decorative hairlines between content (not for controls) */
+  --line-strong: #767c77; /* input and control borders, 3.5:1 on paper */
+  --enamel: #2f5d50; /* the one action colour, 6.2:1 on paper */
+  --enamel-strong: #244a40; /* hover and pressed */
+  --on-enamel: #f6f7f2; /* text on enamel, 7.0:1 */
+  --brass: #a98b4f; /* decoration only (rules, marks). 2.7:1, fails text contrast: never use for words */
+  --pepper: #b8402a; /* sale, low stock and errors only, 4.6:1 on paper */
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-enamel: var(--enamel);
+  --color-enamel-strong: var(--enamel-strong);
+  --color-on-enamel: var(--on-enamel);
+  --color-brass: var(--brass);
+  --color-pepper: var(--pepper);
+
+  --font-display: var(--font-young-serif), Georgia, serif;
+  --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
+
+  /* One corner radius for the whole site. */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+
+  /* Type scale (1.25 ratio on a 16px base) */
+  --text-display: clamp(2.5rem, 1.7rem + 3.4vw, 4.5rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.02em;
+  --text-title: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  --text-title--line-height: 1.12;
+  --text-title--letter-spacing: -0.01em;
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.25;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+::selection {
+  background: var(--enamel);
+  color: var(--on-enamel);
+}
+
+/* Keyboard focus is always visible and never removed. */
+:focus-visible {
+  outline: 2px solid var(--enamel);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
