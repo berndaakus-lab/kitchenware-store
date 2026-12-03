@@ -27,6 +27,8 @@ npx supabase db push
 
 Or paste each migration file into the Supabase SQL editor, in order. Run `seed.sql` on development projects only.
 
+Migrations so far: `schema`, `functions_triggers`, `rls_and_grants`, `storage` (Phase 1) and `adjust_stock` (Phase 2).
+
 ### Create the first admin
 
 Admins are not created through the website. Sign up normally, confirm the email, then in the SQL editor run:
@@ -37,6 +39,12 @@ where id = (select id from auth.users where email = 'owner@example.com');
 ```
 
 Roles are never read from user-editable metadata, and signed-in users cannot change their own role.
+
+Then sign in at `/admin/login`. Anyone who isn't signed in is redirected there; a signed-in non-admin gets a 403 page.
+
+### Turn off public sign-ups for now
+
+Until customer accounts are built (Phase 7), disable new sign-ups in Supabase (Authentication > Sign In / Providers > "Allow new users to sign up") so only the owner's account exists.
 
 ## Tests
 

@@ -1,0 +1,37 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { safeAdminNext } from "@/lib/admin/auth";
+import { errorState, formValues, type FormState } from "@/lib/admin/form-state";
+import { createClient } from "@/lib/supabase/server";
+
+const credentials = z.object({
+  email: z.string().trim().pipe(z.email("Enter the email address you signed up with.")),
+  password: z.string().min(1, "Enter your password."),
+});
+
+export async function signIn(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData);
+  const parsed = credentials.safeParse(values);
+  if (!parsed.success) {
+    const errors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
+    return errorState("Check the highlighted fields.", errors, { email: values.email ?? "" });
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error || !data.user) {
+    return errorState("The email or password is incorrect.", undefined, { email: parsed.data.email });
+  }
+
+  // The session now lives on this client, so this read runs as the user and is subject to RLS.
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+  if (profile?.role !== "admin") {
+    await supabase.auth.signOut();
+    return errorState("This account doesn't have admin access.", undefined, { email: parsed.data.email });
+  }
+
+  redirect(safeAdminNext(values.next));
+}

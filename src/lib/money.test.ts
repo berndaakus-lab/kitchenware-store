@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney, toMinor } from "./money";
+import { formatMoney, toMajorString, toMinor } from "./money";
 
 describe("money", () => {
   it("formats minor units for display", () => {
@@ -15,6 +15,11 @@ describe("money", () => {
     expect(toMinor(24_500.5, "NGN", "en-NG")).toBe(2_450_050);
     expect(toMinor(0.29, "USD", "en-US")).toBe(29);
     expect(toMinor(19.99, "USD", "en-US")).toBe(1999);
+  });
+
+  it("round-trips through an editable string", () => {
+    expect(toMajorString(2_450_050, "NGN", "en-NG")).toBe("24500.50");
+    expect(toMinor(Number(toMajorString(1999, "USD", "en-US")), "USD", "en-US")).toBe(1999);
   });
 
   it("rejects negative or non-finite amounts", () => {

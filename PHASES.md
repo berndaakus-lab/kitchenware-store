@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phase 0 approved. Phase 1 built and tested locally; waiting for review and approval to move to Phase 2.
+**Overall:** Phases 0 and 1 done. Phase 2 built and tested locally; live checks need a real Supabase project. Waiting for review before Phase 3.
 
 ---
 
@@ -28,7 +28,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 1: Foundation
-**Status:** Built and tested locally. Two acceptance items are open (Vercel preview, real Supabase project). Awaiting approval.
+**Status:** Done (approved). Two acceptance items stay open until a Vercel project and a real Supabase project exist.
 
 **Deliverables**
 - [x] Next.js scaffold (Next.js 16.5, React 19, App Router), strict TypeScript
@@ -53,21 +53,26 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 2: Admin access and catalogue
-**Status:** Not started
+**Status:** Built and tested locally. Live end-to-end checks are pending a real Supabase project. Awaiting review.
 
 **Deliverables**
-- [ ] Admin login and role guard
-- [ ] Product create, edit and archive
-- [ ] Image upload to Supabase Storage
-- [ ] Category management
-- [ ] Inventory, featured and availability toggles
+- [x] Admin login (`/admin/login`) and role guard (proxy 403 gate, layout check, per-action check, RLS)
+- [x] Product create, edit, archive/restore and delete (delete refused if ever ordered)
+- [x] Image upload to Supabase Storage (browser-side resize to WebP, up to 8 photos, reorder, alt text, remove)
+- [x] Category management (create, edit, hide, delete)
+- [x] Inventory: stock adjustment with audit trail, low/out-of-stock filters; featured and availability toggles
+- [x] Migration `20261203100000_adjust_stock.sql` (atomic, admin-only, refuses negative stock)
 
 **Acceptance criteria**
-- [ ] Non-admins get a 403 on admin pages and direct API calls
-- [ ] Owner can add a product with images in under 2 minutes
-- [ ] Archived products disappear from the public view
+- [ ] Non-admins get a 403 on admin pages and direct API calls _(proxy returns 403 and RLS blocks writes; RLS proven in DB tests; the signed-in non-admin 403 not yet seen live)_
+- [ ] Owner can add a product with images in under 2 minutes _(not timed: needs a real Supabase project)_
+- [x] Archived products disappear from the public view _(proven at database level; the storefront itself arrives in Phase 3)_
 
-**Summary:** _pending_
+**Summary**
+- Tests: 60 passing (33 database/RLS incl. stock adjustment, 27 unit). Typecheck, lint and `next build` pass. Browser check: signed-out visits to any `/admin/*` page redirect to the login page; the login page shows a setup notice when Supabase isn't configured; no horizontal scroll at 375px; no console errors.
+- Deviations from the plan: admin UI is hand-built with the design tokens instead of shadcn/ui (the forms and tables are simple and native elements are accessible with fewer dependencies). Photos upload straight from the browser to Storage under the admin's own session, so large files never pass through the server's request-size limit.
+- Not verified live (needs Supabase): sign-in, every form submit, photo upload and the proxy's role check. These were type-checked and built, and their database rules are tested, but the Server Actions have not run against a real backend.
+- Outstanding: Supabase types not generated (hand-written row types in `src/lib/admin/types.ts`); no orders, revenue or customers on the overview yet (Phase 6); `updateTag("catalogue")` is wired in every mutation but nothing is tagged until the cached storefront reads arrive in Phase 3.
 
 ---
 

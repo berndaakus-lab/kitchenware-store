@@ -4,14 +4,15 @@ import { hasPublicSupabaseEnv, publicEnv } from "@/lib/env";
 
 /**
  * Refreshes the Supabase session cookie. Called from proxy.ts.
- * This only keeps the session alive. It does not authorise anything: pages, Server Actions
- * and RLS each check access themselves.
+ * Returns the response to continue with, plus the Supabase client and verified token claims
+ * so the proxy can make a routing decision (for example, the admin gate).
+ * Refreshing a session is not authorisation: pages, Server Actions and RLS each check access themselves.
  */
 export async function refreshSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   // Lets the app run before Supabase keys exist (fresh clone, preview without env).
-  if (!hasPublicSupabaseEnv()) return response;
+  if (!hasPublicSupabaseEnv()) return { response, supabase: null, claims: null };
 
   const env = publicEnv();
   const supabase = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
@@ -30,6 +31,12 @@ export async function refreshSession(request: NextRequest) {
   });
 
   // Must run before any response is produced so a refreshed token can be written.
-  await supabase.auth.getClaims();
-  return response;
+  const { data } = await supabase.auth.getClaims();
+  return { response, supabase, claims: data?.claims ?? null };
+}
+
+/** Copy refreshed session cookies onto a different response (a redirect or a 403). */
+export function carryCookies(from: NextResponse, to: NextResponse): NextResponse {
+  from.cookies.getAll().forEach((cookie) => to.cookies.set(cookie));
+  return to;
 }

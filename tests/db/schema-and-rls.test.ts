@@ -115,6 +115,21 @@ describe("catalogue visibility", () => {
     expect(images.rows.map((r) => (r as { product_id: string }).product_id)).toEqual([activeProduct]);
   });
 
+  it("hides archived products and their images from the public but not from admins", async () => {
+    await db.query(`update public.products set status = 'archived' where id = $1`, [activeProduct]);
+    const anon = await as(db, "anon", () => db.query(`select slug from public.products where id = $1`, [activeProduct]));
+    expect(anon.rows).toHaveLength(0);
+    const anonImages = await as(db, "anon", () =>
+      db.query(`select id from public.product_images where product_id = $1`, [activeProduct]),
+    );
+    expect(anonImages.rows).toHaveLength(0);
+    const asAdmin = await as(db, { userId: admin }, () =>
+      db.query(`select slug from public.products where id = $1`, [activeProduct]),
+    );
+    expect(asAdmin.rows).toHaveLength(1);
+    await db.query(`update public.products set status = 'active' where id = $1`, [activeProduct]);
+  });
+
   it("hides inactive categories and delivery zones from the public", async () => {
     await db.query(`update public.categories set is_active = false where slug = 'storage'`);
     await db.query(`update public.delivery_zones set is_active = false where name = 'Nearby towns'`);

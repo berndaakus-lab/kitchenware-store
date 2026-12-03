@@ -9,8 +9,10 @@ import { publicEnv } from "@/lib/env";
  * call it inside a <Suspense> boundary or a Server Action, never inside `use cache`.
  */
 export async function createClient() {
-  const env = publicEnv();
+  // Read cookies first: that marks this render as request-time, so a build without env vars
+  // stops here instead of failing while it tries to prerender admin pages.
   const cookieStore = await cookies();
+  const env = publicEnv();
 
   return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     cookies: {

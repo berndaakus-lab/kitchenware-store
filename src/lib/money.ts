@@ -22,6 +22,16 @@ export function formatMoney(
   );
 }
 
+/** Minor units to a plain editable string for form fields, e.g. 2450050 -> "24500.50". */
+export function toMajorString(
+  minor: number,
+  currency: string = siteConfig.currency,
+  locale: string = siteConfig.locale,
+): string {
+  const digits = minorUnitDigits(currency, locale);
+  return (minor / 10 ** digits).toFixed(digits);
+}
+
 /** Convert a major-unit amount typed by an admin (e.g. 24500.50) to integer minor units. */
 export function toMinor(
   major: number,
