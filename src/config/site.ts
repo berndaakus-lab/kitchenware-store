@@ -1,9 +1,25 @@
 // Brand name is a placeholder until the client confirms it.
-// Currency and locale are configuration, not code: set them per environment.
+// Currency, locale and contact details are configuration, not code: set them per environment.
+// Anything left empty is simply not shown on the site, so no placeholder numbers ever go live.
+const optional = (v: string | undefined) => (v && v.trim() ? v.trim() : null);
+
 export const siteConfig = {
   name: "Kitchenware Store",
   description: "Cookware, bakeware and kitchen tools, delivered to your door.",
   currency: process.env.NEXT_PUBLIC_CURRENCY ?? "NGN",
   locale: process.env.NEXT_PUBLIC_LOCALE ?? "en-NG",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  contact: {
+    phone: optional(process.env.NEXT_PUBLIC_CONTACT_PHONE),
+    /** Digits only with country code, e.g. 2348012345678. Used for wa.me links. */
+    whatsapp: optional(process.env.NEXT_PUBLIC_CONTACT_WHATSAPP)?.replace(/\D/g, "") ?? null,
+    email: optional(process.env.NEXT_PUBLIC_CONTACT_EMAIL),
+    address: optional(process.env.NEXT_PUBLIC_CONTACT_ADDRESS),
+    hours: optional(process.env.NEXT_PUBLIC_CONTACT_HOURS),
+  },
+  social: {
+    instagram: optional(process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM),
+    facebook: optional(process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK),
+    tiktok: optional(process.env.NEXT_PUBLIC_SOCIAL_TIKTOK),
+  },
 } as const;

@@ -1,0 +1,117 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+/**
+ * Minimal browser cart. Phase 3 only needs "add" and a count in the header; Phase 4 adds
+ * editing, price re-validation against the server and checkout. Prices stored here are for
+ * display only. The server re-prices everything at checkout.
+ */
+export type CartLine = {
+  productId: string;
+  slug: string;
+  name: string;
+  priceMinor: number;
+  quantity: number;
+  image: string | null;
+  /** Stock cap at the time of adding, or null when stock isn't tracked. */
+  max: number | null;
+};
+
+const KEY = "kw-cart-v1";
+const MAX_PER_LINE = 99;
+const EMPTY: CartLine[] = [];
+
+let lines: CartLine[] = EMPTY;
+let loaded = false;
+const listeners = new Set<() => void>();
+
+function isLine(x: unknown): x is CartLine {
+  if (typeof x !== "object" || x === null) return false;
+  const l = x as Record<string, unknown>;
+  return (
+    typeof l.productId === "string" &&
+    typeof l.slug === "string" &&
+    typeof l.name === "string" &&
+    Number.isInteger(l.priceMinor) &&
+    Number.isInteger(l.quantity) &&
+    (l.quantity as number) > 0
+  );
+}
+
+function load() {
+  if (loaded || typeof window === "undefined") return;
+  loaded = true;
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "[]");
+    lines = Array.isArray(parsed) ? parsed.filter(isLine) : EMPTY;
+  } catch {
+    lines = EMPTY;
+  }
+}
+
+function emit() {
+  for (const l of listeners) l();
+}
+
+function save(next: CartLine[]) {
+  lines = next.length ? next : EMPTY;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(lines));
+  } catch {
+    // Private mode or full storage: the cart still works for this page view.
+  }
+  emit();
+}
+
+function subscribe(cb: () => void) {
+  load();
+  listeners.add(cb);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== KEY) return;
+    loaded = false;
+    load();
+    emit();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(cb);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+/** Add quantity to a line, capped by stock. Returns how many were actually added. */
+export function addToCart(line: Omit<CartLine, "quantity">, quantity: number): number {
+  load();
+  const cap = Math.min(line.max ?? MAX_PER_LINE, MAX_PER_LINE);
+  const existing = lines.find((l) => l.productId === line.productId);
+  const have = existing?.quantity ?? 0;
+  const next = Math.min(have + Math.max(1, Math.floor(quantity)), cap);
+  const added = next - have;
+  if (added <= 0) return 0;
+  save(
+    existing
+      ? lines.map((l) => (l.productId === line.productId ? { ...l, ...line, quantity: next } : l))
+      : [...lines, { ...line, quantity: next }],
+  );
+  return added;
+}
+
+export function removeFromCart(productId: string) {
+  load();
+  save(lines.filter((l) => l.productId !== productId));
+}
+
+export function useCartLines(): CartLine[] {
+  return useSyncExternalStore(subscribe, () => lines, () => EMPTY);
+}
+
+export function useCartCount(): number {
+  const l = useCartLines();
+  return l.reduce((n, x) => n + x.quantity, 0);
+}
+
+/** Quantity of one product already in the cart (0 on the server and before hydration). */
+export function useQuantityInCart(productId: string): number {
+  return useCartLines().find((l) => l.productId === productId)?.quantity ?? 0;
+}

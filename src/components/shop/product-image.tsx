@@ -1,0 +1,39 @@
+import Image from "next/image";
+
+type Props = {
+  src: string | null;
+  alt: string;
+  /** Tell the browser how wide the image will be so it downloads the right size. */
+  sizes: string;
+  priority?: boolean;
+  className?: string;
+  /** Aspect ratio class. Listings use 4/5, the product page gallery uses square. */
+  ratio?: "aspect-square" | "aspect-[4/5]" | "aspect-[3/2]";
+};
+
+/**
+ * Every product sits on the same pale surface at a reserved size, so listings never jump
+ * while images load and the catalogue reads as one collection.
+ */
+export function ProductImage({ src, alt, sizes, priority = false, className = "", ratio = "aspect-[4/5]" }: Props) {
+  return (
+    <div className={`relative w-full overflow-hidden rounded-md bg-surface ${ratio} ${className}`}>
+      {src ? (
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          priority={priority}
+          // Local sample SVGs don't go through the optimiser.
+          unoptimized={src.startsWith("/fixtures/")}
+          className="object-contain p-[6%] mix-blend-multiply"
+        />
+      ) : (
+        <div className="flex h-full items-center justify-center px-4 text-center text-sm text-ink-muted">
+          Photo coming soon
+        </div>
+      )}
+    </div>
+  );
+}

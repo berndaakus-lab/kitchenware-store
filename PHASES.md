@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phases 0 and 1 done. Phase 2 built and tested locally; live checks need a real Supabase project. Waiting for review before Phase 3.
+**Overall:** Phases 0 to 2 done. Phase 3 built and tested locally; waiting for review before Phase 4. Live checks (Supabase, Core Web Vitals on a deployed build) are still pending.
 
 ---
 
@@ -77,20 +77,25 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 3: Storefront browsing
-**Status:** Not started
+**Status:** Built and tested locally. Waiting for approval. Core Web Vitals need a deployed build to measure.
 
 **Deliverables**
-- [ ] Homepage (hero, featured, categories, new arrivals, best sellers, promo, brand intro, newsletter, footer)
-- [ ] Category pages, search, filters, sorting
-- [ ] Product page (gallery, price, availability, quantity, related products)
-- [ ] SEO metadata
+- [x] Homepage (hero, featured, categories, new arrivals, best sellers, promo, brand intro, newsletter, footer)
+- [x] Category pages, search, filters, sorting, pagination (plain GET form, works without JavaScript)
+- [x] Product page (gallery, price, availability, quantity, add to cart, sticky mobile bar, specs, related products)
+- [x] SEO metadata, JSON-LD Product, sitemap.xml, robots.txt
+- [x] Newsletter sign-up (service-role insert, honeypot, duplicates look like success)
+- [x] Minimal browser cart (header count, read-only /cart stand-in; the real cart is Phase 4)
 
 **Acceptance criteria**
-- [ ] Core Web Vitals targets met on mobile
-- [ ] Search tolerates typos
-- [ ] Out-of-stock products display correctly
+- [ ] Core Web Vitals targets met on mobile _(pages are statically prerendered with reserved image sizes and one priority image; measure on a Vercel preview)_
+- [x] Search tolerates typos _(SQL full-text prefix plus pg_trgm, tested: "fryng pan", "chef knfe")_
+- [x] Out-of-stock products display correctly _(listing note, product page message, no add button, schema.org OutOfStock)_
 
-**Summary:** _pending_
+**Summary**
+- Tests: 91 passing (19 new database tests for search, filters, sorting, pagination and best sellers; 12 new unit tests for URL parameters and availability). Typecheck, lint and `next build` pass. Browser check with sample data: homepage, shop, category and product pages, add to cart with stock cap, sold-out product, empty search, 375px layout with the sticky add-to-cart bar.
+- Sample data: `CATALOGUE_FIXTURES=1` (development only, ignored in production) shows a built-in catalogue without Supabase.
+- Outstanding: nothing here has run against a real Supabase project yet; Core Web Vitals not measured; testimonials omitted (none supplied); brand copy on the homepage is placeholder; contact and social links appear only when the NEXT_PUBLIC_CONTACT_* and NEXT_PUBLIC_SOCIAL_* variables are set; unknown product URLs return the 404 page with a noindex tag rather than an HTTP 404 status (a side effect of streaming the page frame instantly); orders will need to call `updateTag("catalogue")` when stock changes (Phase 4/5); newsletter rate limiting and confirmation email come in Phases 8 and 9.
 
 ---
 
