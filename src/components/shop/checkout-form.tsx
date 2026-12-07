@@ -74,17 +74,22 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
               <dt className="text-ink-muted">Subtotal</dt>
               <dd className="tabular-nums">{formatMoney(subtotalMinor)}</dd>
             </div>
-            <div className="flex justify-between">
-              <dt className="text-ink-muted">Delivery{zone ? ` (${zone.name})` : ""}</dt>
-              <dd className="tabular-nums">{fee === 0 ? "Free" : formatMoney(fee)}</dd>
-            </div>
+            {fee > 0 ? (
+              <div className="flex justify-between">
+                <dt className="text-ink-muted">Delivery{zone ? ` (${zone.name})` : ""}</dt>
+                <dd className="tabular-nums">{formatMoney(fee)}</dd>
+              </div>
+            ) : null}
             <div className="flex items-baseline justify-between border-t border-line pt-3 text-base">
               <dt className="font-medium">Total</dt>
               <dd className="font-display text-heading tabular-nums">{formatMoney(total)}</dd>
             </div>
           </dl>
-          {toFree !== null ? (
+          {toFree !== null && zone && zone.feeMinor > 0 ? (
             <p className="mt-3 text-sm text-ink-muted">Add {formatMoney(toFree)} more for free delivery.</p>
+          ) : null}
+          {fee === 0 ? (
+            <p className="mt-3 text-sm text-ink-muted">Delivery isn’t charged here. You pay for it separately when your order is ready to be sent out.</p>
           ) : null}
           <Link href="/cart" className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">
             Change items
@@ -147,11 +152,11 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
                   <input type="radio" name="zoneId" value={z.id} checked={z.id === zoneId} onChange={() => setZoneId(z.id)} className="mt-1 size-4 accent-enamel" />
                   <span className="flex-1">
                     <span className="block font-medium">{z.name}</span>
-                    {z.freeOverMinor !== null ? (
+                    {z.feeMinor > 0 && z.freeOverMinor !== null ? (
                       <span className="block text-sm text-ink-muted">Free on orders over {formatMoney(z.freeOverMinor)}</span>
                     ) : null}
                   </span>
-                  <span className="tabular-nums">{zFee === 0 ? "Free" : formatMoney(zFee)}</span>
+                  {zFee > 0 ? <span className="tabular-nums">{formatMoney(zFee)}</span> : null}
                 </label>
               );
             })

@@ -1,13 +1,15 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { hashToken, looksLikeOrderAccess } from "./access";
 import type { OrderStatus } from "./status";
 
 export type OrderView = {
   orderNumber: string;
   status: OrderStatus;
   paymentStatus: string;
+  /** True when the owner has to look at this order (e.g. a payment that needs checking). Never shown as-is. */
+  needsAttention: boolean;
   customerName: string;
   customerPhone: string;
   customerEmail: string | null;
@@ -21,22 +23,19 @@ export type OrderView = {
   items: { name: string; unitMinor: number; quantity: number; lineMinor: number }[];
 };
 
-const NUMBER = /^KW-\d{6,}$/;
-const TOKEN = /^[\w-]{43}$/;
-
 /**
  * Find an order from its number and secret token. The database stores only a hash of the token,
  * so both must match; the number alone reveals nothing. Uses the service role, so it returns
  * exactly the fields the order page shows and nothing else.
  */
 export async function getOrderByToken(number: string, token: string): Promise<OrderView | null> {
-  if (!NUMBER.test(number) || !TOKEN.test(token) || !hasPublicSupabaseEnv()) return null;
-  const hash = createHash("sha256").update(token).digest("hex");
+  if (!looksLikeOrderAccess(number, token) || !hasPublicSupabaseEnv()) return null;
+  const hash = hashToken(token);
 
   const { data, error } = await createAdminClient()
     .from("orders")
     .select(
-      `order_number, status, payment_status, customer_name, customer_phone, customer_email,
+      `order_number, status, payment_status, needs_attention, customer_name, customer_phone, customer_email,
        delivery_zone_name, delivery_address, delivery_instructions,
        subtotal_minor, delivery_fee_minor, total_minor, created_at,
        items:order_items(product_name, unit_price_minor, quantity, line_total_minor, created_at)`,
@@ -56,6 +55,7 @@ export async function getOrderByToken(number: string, token: string): Promise<Or
     orderNumber: data.order_number,
     status: data.status,
     paymentStatus: data.payment_status,
+    needsAttention: data.needs_attention,
     customerName: data.customer_name,
     customerPhone: data.customer_phone,
     customerEmail: data.customer_email,

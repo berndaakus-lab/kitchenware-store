@@ -47,6 +47,10 @@ beforeAll(async () => {
   for (const p of products.rows) ids[p.slug] = p.id;
   const z = await db.query<{ id: string; name: string }>(`select id, name from public.delivery_zones`);
   for (const r of z.rows) zones[r.name] = r.id;
+  // The seed charges no delivery. These tests are about the fee mechanism, so give two zones fees,
+  // the way a store that charged for delivery would.
+  await db.query(`update public.delivery_zones set fee_minor = 1500, free_over_minor = 50000 where name = 'Local delivery'`);
+  await db.query(`update public.delivery_zones set fee_minor = 3500, free_over_minor = null where name = 'Nearby towns'`);
   await db.query(`insert into public.products (slug, name, price_minor, status) values ('hidden-draft', 'Draft', 100, 'draft')`);
   ids["hidden-draft"] = (await db.query<{ id: string }>(`select id from public.products where slug = 'hidden-draft'`)).rows[0].id;
 });
@@ -59,7 +63,7 @@ describe("create_order pricing", () => {
   it("prices from the catalogue and snapshots names and prices", async () => {
     const r = await place([line("sample-frying-pan-28", 2), line("sample-utensil-set", 1)]);
     // 2 x 24,500 + 12,500 = 61,500 > free-delivery threshold of 50,000
-    expect(r.out_subtotal_minor).toBe(2 * 2_450_000 + 1_250_000);
+    expect(r.out_subtotal_minor).toBe(2 * 24_500 + 12_500);
     expect(r.out_delivery_fee_minor).toBe(0);
     expect(r.out_total_minor).toBe(r.out_subtotal_minor);
     expect(r.out_order_number).toMatch(/^KW-\d{6}$/);
@@ -79,19 +83,19 @@ describe("create_order pricing", () => {
       [r.out_id],
     )).rows;
     expect(items).toEqual([
-      { product_name: "Frying pan, 28 cm", unit_price_minor: 2_450_000, quantity: 2, line_total_minor: 4_900_000 },
-      { product_name: "Utensil set of 5", unit_price_minor: 1_250_000, quantity: 1, line_total_minor: 1_250_000 },
+      { product_name: "Frying pan, 28 cm", unit_price_minor: 24_500, quantity: 2, line_total_minor: 49_000 },
+      { product_name: "Utensil set of 5", unit_price_minor: 12_500, quantity: 1, line_total_minor: 12_500 },
     ]);
   });
 
   it("ignores any price a caller sends along with an item", async () => {
     const r = await place([{ ...line("sample-utensil-set", 1), price_minor: 1, unit_price_minor: 1, price: 1 }]);
-    expect(r.out_subtotal_minor).toBe(1_250_000);
+    expect(r.out_subtotal_minor).toBe(12_500);
   });
 
   it("merges duplicate lines for the same product", async () => {
     const r = await place([line("sample-utensil-set", 1), line("sample-utensil-set", 2)]);
-    expect(r.out_subtotal_minor).toBe(3 * 1_250_000);
+    expect(r.out_subtotal_minor).toBe(3 * 12_500);
     const n = await db.query<{ n: string }>(`select count(*) as n from public.order_items where order_id = $1`, [r.out_id]);
     expect(Number(n.rows[0].n)).toBe(1);
   });
@@ -108,24 +112,24 @@ describe("delivery fee follows the zone", () => {
   const small = () => [line("sample-utensil-set", 1)]; // 12,500
 
   it("charges each zone's own fee below the free threshold", async () => {
-    expect((await place(small(), { zone: zones["Local delivery"] })).out_delivery_fee_minor).toBe(150_000);
-    expect((await place(small(), { zone: zones["Nearby towns"] })).out_delivery_fee_minor).toBe(350_000);
+    expect((await place(small(), { zone: zones["Local delivery"] })).out_delivery_fee_minor).toBe(1_500);
+    expect((await place(small(), { zone: zones["Nearby towns"] })).out_delivery_fee_minor).toBe(3_500);
     expect((await place(small(), { zone: zones["Store pickup"] })).out_delivery_fee_minor).toBe(0);
   });
 
   it("makes delivery free at or above the zone threshold, not just above it", async () => {
     // 5,000,000 minor = 50,000.00 exactly: two pans (2 x 24,500) + 1,000 is below; build an exact one.
-    await db.query(`insert into public.products (slug, name, price_minor, status, stock_quantity) values ('exact-50k', 'Exact', 5000000, 'active', 5)`);
+    await db.query(`insert into public.products (slug, name, price_minor, status, stock_quantity) values ('exact-50k', 'Exact', 50000, 'active', 5)`);
     ids["exact-50k"] = (await db.query<{ id: string }>(`select id from public.products where slug = 'exact-50k'`)).rows[0].id;
     expect((await place([line("exact-50k", 1)])).out_delivery_fee_minor).toBe(0);
-    await db.query(`update public.products set price_minor = 4999999 where slug = 'exact-50k'`);
-    expect((await place([line("exact-50k", 1)])).out_delivery_fee_minor).toBe(150_000);
+    await db.query(`update public.products set price_minor = 49999 where slug = 'exact-50k'`);
+    expect((await place([line("exact-50k", 1)])).out_delivery_fee_minor).toBe(1_500);
   });
 
   it("applies no free threshold to a zone that has none", async () => {
-    const r = await place([line("sample-stock-pot-6l", 2)], { zone: zones["Nearby towns"] }); // 77,000 > 50,000
-    expect(r.out_delivery_fee_minor).toBe(350_000);
-    expect(r.out_total_minor).toBe(r.out_subtotal_minor + 350_000);
+    const r = await place([line("sample-stock-pot-6l", 2)], { zone: zones["Nearby towns"] }); // 770.00 > 500.00
+    expect(r.out_delivery_fee_minor).toBe(3_500);
+    expect(r.out_total_minor).toBe(r.out_subtotal_minor + 3_500);
   });
 
   it("rejects an unknown or switched-off zone", async () => {
@@ -178,7 +182,7 @@ describe("tampered or invalid requests are rejected", () => {
 
   it("allows any quantity for products that do not track stock", async () => {
     await db.query(`update public.products set track_inventory = false where slug = 'sample-chopping-board'`);
-    expect((await place([line("sample-chopping-board", 3)])).out_subtotal_minor).toBe(3 * 1_450_000);
+    expect((await place([line("sample-chopping-board", 3)])).out_subtotal_minor).toBe(3 * 14_500);
     await db.query(`update public.products set track_inventory = true where slug = 'sample-chopping-board'`);
   });
 

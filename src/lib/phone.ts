@@ -1,9 +1,9 @@
 /**
  * Turn what a customer typed into international format (+2348012345678), or null if it can't be
  * a phone number. Local numbers starting with 0 get the store's country code.
- * Accepts spaces, dashes, dots and brackets: "0801 234 5678", "+234 (801) 234-5678", "2348012345678".
+ * Accepts spaces, dashes, dots and brackets: "024 123 4567", "+233 (24) 123-4567", "233241234567".
  */
-export function normalizePhone(raw: string, callingCode = "234"): string | null {
+export function normalizePhone(raw: string, callingCode = "233"): string | null {
   let s = raw.trim().replace(/[\s().-]/g, "");
   if (s === "") return null;
   if (s.startsWith("00")) s = `+${s.slice(2)}`;

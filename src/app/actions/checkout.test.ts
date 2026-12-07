@@ -43,7 +43,7 @@ function form(over: Record<string, string> = {}) {
     items: JSON.stringify([{ id: panId, quantity: 2 }]),
     zoneId,
     name: "Ada Obi",
-    phone: "0801 234 5678",
+    phone: "024 123 4567",
     email: "ada@example.com",
     address: "12 Marina Road",
     instructions: "",
@@ -66,6 +66,8 @@ async function submit(f: FormData) {
 beforeAll(async () => {
   db = await createDb({ seed: true });
   panId = (await db.query<{ id: string }>(`select id from public.products where slug = 'sample-frying-pan-28'`)).rows[0].id;
+  // The seed charges no delivery; this suite checks the fee mechanism, so give the zone a fee.
+  await db.query(`update public.delivery_zones set fee_minor = 1500, free_over_minor = 50000 where name = 'Local delivery'`);
   zoneId = (await db.query<{ id: string }>(`select id from public.delivery_zones where name = 'Local delivery'`)).rows[0].id;
 });
 beforeEach(() => {
@@ -88,9 +90,9 @@ describe("placeOrder", () => {
     )).rows[0];
     expect(order.access_token_hash).toHaveLength(64);
     expect(order.access_token_hash).not.toContain(token);
-    expect(order.customer_phone).toBe("+2348012345678");
+    expect(order.customer_phone).toBe("+233241234567");
     expect(order.status).toBe("pending_payment");
-    expect(order.total_minor).toBe(2 * 2_450_000 + 150_000); // 49,000 is just under the 50,000 free-delivery threshold
+    expect(order.total_minor).toBe(2 * 24_500 + 1_500); // 490.00 is just under the 500.00 free-delivery threshold
   });
 
   it("returns field errors without touching the database", async () => {
@@ -110,7 +112,7 @@ describe("placeOrder", () => {
       `select oi.unit_price_minor from public.order_items oi join public.orders o on o.id = oi.order_id where o.order_number = $1`,
       [number],
     )).rows[0];
-    expect(row.unit_price_minor).toBe(2_450_000);
+    expect(row.unit_price_minor).toBe(24_500);
   });
 
   it("refuses quantities above stock and tells the customer which item", async () => {

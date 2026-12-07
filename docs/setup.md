@@ -25,11 +25,22 @@ npx supabase link --project-ref YOUR-PROJECT-REF
 npx supabase db push
 ```
 
-Or paste each migration file into the Supabase SQL editor, in order. Run `seed.sql` on development projects only.
+Or paste each migration file into the Supabase SQL editor, in order. Run `seed.sql` on development projects only. It is safe to run as many times as you like: it resets the sample rows to their sample values and leaves any other rows alone.
 
-Migrations so far: `schema`, `functions_triggers`, `rls_and_grants`, `storage` (Phase 1), `adjust_stock` (Phase 2), `storefront_queries` (Phase 3) and `create_order` (Phase 4). The storefront calls `catalogue_list` and `best_sellers` from `storefront_queries`, so `next build` fails with "Could not find the function public.catalogue_list" if it has not been applied to the database you build against. After applying it, wait a few seconds for Supabase to refresh its API schema (or run `notify pgrst, 'reload schema';` in the SQL editor).
+Migrations so far: `schema`, `functions_triggers`, `rls_and_grants`, `storage` (Phase 1), `adjust_stock` (Phase 2), `storefront_queries` (Phase 3), `create_order` (Phase 4) and `payments` (Phase 5). The storefront calls `catalogue_list` and `best_sellers` from `storefront_queries`, so `next build` fails with "Could not find the function public.catalogue_list" if it has not been applied to the database you build against. After applying it, wait a few seconds for Supabase to refresh its API schema (or run `notify pgrst, 'reload schema';` in the SQL editor).
 
 Checkout (Phase 4) calls `create_order` with the service-role key, so `SUPABASE_SERVICE_ROLE_KEY` must be set on the server (Vercel: Production and Preview, never exposed to the browser). Without it, or without the migration, placing an order shows a calm "We couldn't place your order" message and nothing is created.
+
+## Payments (Paystack)
+
+1. Create a Paystack account and, under Settings > API Keys & Webhooks, copy the **test** secret key (`sk_test_...`) into `PAYSTACK_SECRET_KEY` (`.env.local`, and Vercel Preview and Development).
+2. Set `NEXT_PUBLIC_SITE_URL` to the address customers use. Paystack sends them back to it after paying.
+3. In the same Paystack settings page, set the **Test Webhook URL** to `https://YOUR-DOMAIN/api/paystack/webhook`. Paystack can't reach `localhost`; to try webhooks from your own machine use a tunnel (for example `ngrok http 3000`) and put that address in both places. The return page works without the webhook, because it asks Paystack directly.
+4. Use Paystack's test cards. Switch to the `sk_live_` key and the live webhook URL only for production, and only on Vercel's Production environment.
+
+The store is set up for Ghana: `NEXT_PUBLIC_CURRENCY=GHS`, `NEXT_PUBLIC_LOCALE=en-GH`, `NEXT_PUBLIC_PHONE_CALLING_CODE=233` (these are also the defaults). Your Paystack account must be a Ghana account so GHS and mobile money are available at checkout.
+
+Orders are paid by exact total. A payment whose amount or currency differs, a second payment for an order already paid, and a payment for a cancelled order are all recorded and flagged on the order (`needs_attention`) instead of being applied. Stock is taken when payment is confirmed.
 
 ### Create the first admin
 

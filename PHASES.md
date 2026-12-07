@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phases 0 to 3 done (approved). Phase 4 built and tested locally; waiting for review before Phase 5. Live checks (Supabase, Core Web Vitals on a deployed build) are still pending.
+**Overall:** Phases 0 to 3 done (approved). Phase 4 built, tested and pushed (taken as accepted when Phase 5 was started). Phase 5 built and tested locally; waiting for review before Phase 6. Live checks (Supabase, Core Web Vitals on a deployed build) are still pending.
 
 ---
 
@@ -22,7 +22,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 - [x] Define customer journey and admin experience
 - [x] Propose UI/UX direction
 - [x] Present phased roadmap, risks and dependencies
-- [ ] Business questions answered (country/currency, brand, variants, delivery pricing) _(still open; defaults used)_
+- [ ] Business questions answered (country/currency, brand, variants, delivery pricing) _(country and currency answered in Phase 5: Ghana, GHS; brand, variants and delivery pricing still open, defaults used)_
 - [x] Phase 0 approved
 
 ---
@@ -46,7 +46,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 - [x] No secrets in the repo
 
 **Summary**
-- Defaults used for unanswered questions: currency from env (default NGN), no product variants, delivery by zone, placeholder brand name "Kitchenware Store".
+- Defaults used for unanswered questions: currency from env (default GHS since Phase 5; Ghana confirmed), no product variants, delivery by zone, placeholder brand name "Kitchenware Store".
 - Tests: 36 passing (29 database/RLS, 4 money, 3 env). Typecheck, lint and `next build` pass. Dev server checked in the browser: fonts and tokens load, no console errors, security headers present, proxy does not break without Supabase keys.
 - Not done / outstanding: Supabase types are not generated (needs a real project); `ui-ux-pro-max` search script not run (no Python); real-project smoke test and Vercel preview deploy; CSP header deferred to Phase 9.
 
@@ -134,25 +134,41 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 5: Paystack payments
-**Status:** Not started
+**Status:** Built and tested locally (waiting for review). Paystack test mode has not been run yet: it needs a Paystack test account and a Supabase project (see Outstanding).
+
+**Decisions**
+- The amount charged always comes from the order in the database, never from the request. A tampered form field changes nothing (tested).
+- Money logic lives in two idempotent database functions (`confirm_payment`, `fail_payment`), service role only. The webhook and the return page both call the same code path, so they cannot disagree.
+- The return page asks Paystack directly (verify API) instead of trusting the browser, so payment works even if the webhook is late. The webhook is the backstop for customers who close the tab.
+- Stock is taken when payment is confirmed. If stock ran out in between, the customer still gets their order (they have paid), what stock remains is taken, and the order is flagged `needs_attention` with a note for the owner.
+- Anything unexpected is recorded and flagged, never silently applied: wrong amount or currency, a second payment for an order already paid, a payment for a cancelled order. The customer sees a calm "we need to check this" message and no Pay button, so they don't pay again.
+- Stock is re-checked when payment starts, before anything is charged, so nobody is sent to pay for something that sold out after they ordered (they are told nothing was charged and to get in touch).
+- Store market is Ghana (GHS, pesewas, +233 phone numbers). Defaults in `src/config/site.ts` and `.env.example` now say so. Paystack's hosted checkout offers mobile money for GHS, so no separate direct mobile-money flow was built; revisit only if testing shows the hosted page is too clunky for customers.
+- Delivery is not charged on the site: the customer pays for it separately when the order is ready to be sent out. Sample zones have no fee, the checkout and order page show no delivery line and say so, and the free-delivery banner is gone. The fee mechanism (zone fee, free-over threshold) is kept and tested in case that ever changes; it only shows when a zone has a fee.
+- `seed.sql` is now a full upsert (safe to run any number of times; it puts the sample rows back to their sample values and never touches other rows) and uses GHS-scale prices (pesewas). The dev fixtures match it.
+- Starting a new attempt closes the previous one. Paystack needs an email, so guests who gave only a phone number get a placeholder address on the store's domain.
+- The secret order token is in the Paystack callback address (so the customer lands back on their private order page). Paystack is already the payment processor; the token is not used for anything else.
 
 **Deliverables**
-- [ ] Motion: payment pending and success states (drawn check, calm message rise), no animation that blocks the Pay button
-- [ ] Payment initialisation
-- [ ] Callback verification (server-side)
-- [ ] Webhook with signature check
-- [ ] Idempotent payment confirmation
-- [ ] Failure and retry flows
-- [ ] Stock decrement on confirmed payment
+- [x] Motion: pending state ("Confirming your payment…" with the loading shimmer) and success state (drawn check, message rises in); nothing animates the Pay button
+- [x] Payment initialisation (`startPayment` Server Action, `begin_payment`)
+- [x] Callback verification, server-side (`verifyPayment`, polls for about 20 seconds then offers "Check again")
+- [x] Webhook with signature check (`POST /api/paystack/webhook`, HMAC-SHA512 over the raw body, constant-time compare)
+- [x] Idempotent payment confirmation (`confirm_payment`)
+- [x] Failure and retry flows (failed attempt, "Try again", abandoned attempts closed)
+- [x] Stock decrement on confirmed payment, with `stock_movements` rows; catalogue cache refreshed
 
 **Acceptance criteria**
-- [ ] Replayed webhook changes nothing
-- [ ] Forged webhook is rejected
-- [ ] Mismatched amount flags the order
-- [ ] Paying twice never double-processes
-- [ ] Verified in Paystack test mode
+- [x] Replayed webhook changes nothing _(same event: acknowledged and ignored; new event for an already-paid payment: the database function changes nothing; both tested)_
+- [x] Forged webhook is rejected _(wrong key, missing, malformed and tampered-body signatures all return 401 and store nothing)_
+- [x] Mismatched amount flags the order _(amount or currency; order stays unpaid, no stock taken)_
+- [x] Paying twice never double-processes _(second payment recorded and flagged for refund; stock taken once)_
+- [ ] Verified in Paystack test mode _(not run: needs Paystack test keys and a Supabase project. The Paystack API is simulated in tests)_
 
-**Summary:** _pending_
+**Summary**
+- Tests: 207 passing (51 new: 18 database tests for the payment functions, 3 for the seed script, 30 for the actions and webhook running against the real functions with Paystack simulated). Typecheck, lint and `next build` pass.
+- New: migration `payments`, `src/lib/paystack/`, `src/lib/payments/`, `src/app/actions/payment.ts`, `src/app/api/paystack/webhook/route.ts`, `PayButton` and `PaymentReturn` components, order page states (pay, confirming, failed, slow, under review, paid).
+- Outstanding: database column defaults still say NGN (the app always passes the currency explicitly). Paystack test-mode run and a real webhook delivery (needs keys, a deployed or tunnelled URL); the order page states have not been looked at in a browser, because the order page needs a real Supabase project; abandoned unpaid orders are still not cleaned up (Phase 9); no rate limiting on starting payments (Phase 9); owner is not notified of flagged orders until Phase 6 (admin) and Phase 8 (notifications).
 
 ---
 

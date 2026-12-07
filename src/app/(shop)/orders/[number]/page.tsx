@@ -3,10 +3,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CopyLink } from "@/components/shop/copy-link";
 import { PageTransition } from "@/components/shop/page-transition";
+import { PayButton } from "@/components/shop/pay-button";
+import { PaymentReturn } from "@/components/shop/payment-return";
 import { PlacedCartClear } from "@/components/shop/placed-cart-clear";
+import { SuccessMark } from "@/components/shop/success-mark";
 import { formatMoney } from "@/lib/money";
 import { getOrderByToken } from "@/lib/orders/queries";
 import { ORDER_STATUS_LABEL } from "@/lib/orders/status";
+import { paystackSecret } from "@/lib/paystack/client";
 
 // Private page: reached only through a secret link, never indexed.
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
@@ -36,15 +40,35 @@ async function OrderView({ params, searchParams }: PageProps<"/orders/[number]">
   if (!order) notFound();
 
   const awaitingPayment = order.status === "pending_payment";
+  const paid = order.paymentStatus === "paid";
+  const returning = sp.payment === "return";
+  const underReview = awaitingPayment && order.needsAttention;
+  const firstName = order.customerName.split(" ")[0];
 
   return (
     <div className="mx-auto w-full max-w-3xl px-5 pb-8 pt-10 sm:px-8">
       {sp.placed === "1" ? <PlacedCartClear /> : null}
 
-      <h1 className="text-title">Order {order.orderNumber}</h1>
-      <p className="mt-2 text-ink-muted">
-        {awaitingPayment ? "We've saved your order. It isn't paid yet." : `Status: ${ORDER_STATUS_LABEL[order.status]}.`}
-      </p>
+      {paid ? (
+        <div className="flex items-start gap-4">
+          <SuccessMark className="mt-1 size-10" />
+          <div className="fade-up">
+            <h1 className="text-title">Thank you, {firstName}</h1>
+            <p className="mt-2 max-w-[56ch] text-ink-muted">
+              {order.status === "paid"
+                ? `Payment received for order ${order.orderNumber}. We'll start preparing it now.`
+                : `Order ${order.orderNumber}: ${ORDER_STATUS_LABEL[order.status].toLowerCase()}.`}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <h1 className="text-title">Order {order.orderNumber}</h1>
+          <p className="mt-2 text-ink-muted">
+            {awaitingPayment ? "We've saved your order. It isn't paid yet." : `Status: ${ORDER_STATUS_LABEL[order.status]}.`}
+          </p>
+        </>
+      )}
 
       <p className="mt-4 inline-flex items-center rounded-sm border border-line-strong px-3 py-1 text-sm font-medium">
         {ORDER_STATUS_LABEL[order.status]}
@@ -53,13 +77,40 @@ async function OrderView({ params, searchParams }: PageProps<"/orders/[number]">
       {awaitingPayment ? (
         <section className="mt-8 rounded-md bg-surface p-5" aria-labelledby="payment-heading">
           <h2 id="payment-heading" className="text-heading">Payment</h2>
-          <p className="mt-2 max-w-[56ch] text-ink-muted">
-            Online payment is being switched on. Your order is saved, and this page is its private link. Keep it to come back
-            to your order.
-          </p>
-          <div className="mt-4">
-            <CopyLink />
-          </div>
+          {underReview ? (
+            <p className="mt-2 max-w-[56ch]" role="status">
+              We’ve received a payment for this order, but we need to check it before we confirm it. We’ll contact you on{" "}
+              {order.customerPhone}. Please don’t pay again.
+            </p>
+          ) : !paystackSecret() ? (
+            <>
+              <p className="mt-2 max-w-[56ch] text-ink-muted">
+                Online payment isn’t available right now. Your order is saved, and this page is its private link. Keep it to
+                come back and pay.
+              </p>
+              <div className="mt-4">
+                <CopyLink />
+              </div>
+            </>
+          ) : returning ? (
+            <div className="mt-3">
+              <PaymentReturn number={order.orderNumber} token={token}>
+                <div className="mt-4">
+                  <PayButton number={order.orderNumber} token={token} totalMinor={order.totalMinor} retry />
+                </div>
+              </PaymentReturn>
+            </div>
+          ) : (
+            <div className="mt-3">
+              <p className="mb-4 max-w-[56ch] text-ink-muted">
+                Pay securely to confirm your order. Keep this page’s link to come back to it.
+              </p>
+              <PayButton number={order.orderNumber} token={token} totalMinor={order.totalMinor} />
+              <div className="mt-4">
+                <CopyLink />
+              </div>
+            </div>
+          )}
         </section>
       ) : null}
 
@@ -83,15 +134,20 @@ async function OrderView({ params, searchParams }: PageProps<"/orders/[number]">
             <dt className="text-ink-muted">Subtotal</dt>
             <dd className="tabular-nums">{formatMoney(order.subtotalMinor)}</dd>
           </div>
-          <div className="flex justify-between">
-            <dt className="text-ink-muted">Delivery ({order.zoneName})</dt>
-            <dd className="tabular-nums">{order.deliveryFeeMinor === 0 ? "Free" : formatMoney(order.deliveryFeeMinor)}</dd>
-          </div>
+          {order.deliveryFeeMinor > 0 ? (
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Delivery ({order.zoneName})</dt>
+              <dd className="tabular-nums">{formatMoney(order.deliveryFeeMinor)}</dd>
+            </div>
+          ) : null}
           <div className="flex items-baseline justify-between border-t border-line pt-3 text-base">
             <dt className="font-medium">Total</dt>
             <dd className="font-display text-heading tabular-nums">{formatMoney(order.totalMinor)}</dd>
           </div>
         </dl>
+        {order.deliveryFeeMinor === 0 ? (
+          <p className="mt-3 text-sm text-ink-muted">Delivery isn’t included. You pay for it separately when your order is ready to be sent out.</p>
+        ) : null}
       </section>
 
       <section className="mt-10" aria-labelledby="delivery-heading">

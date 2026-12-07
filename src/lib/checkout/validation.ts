@@ -47,7 +47,7 @@ export function parseCheckout(values: Record<string, string>, callingCode: strin
   else if (name.length > 120) errors.name = "That name is too long.";
 
   const phone = normalizePhone(values.phone ?? "", callingCode);
-  if (!phone) errors.phone = "Enter a phone number we can reach you on, like 0801 234 5678.";
+  if (!phone) errors.phone = "Enter a phone number we can reach you on, like 024 123 4567.";
 
   const emailRaw = (values.email ?? "").trim();
   if (emailRaw && (emailRaw.length > 254 || !EMAIL.test(emailRaw))) errors.email = "Enter a valid email address, or leave this empty.";

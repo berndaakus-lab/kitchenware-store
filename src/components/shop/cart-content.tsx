@@ -101,7 +101,7 @@ export function CartContent({ enabled = true, onNavigate, showBrowseLink = true 
             ? "Checking current prices…"
             : status === "error"
               ? "Couldn’t refresh prices. We’ll check again at checkout."
-              : "Delivery is worked out at checkout."}
+              : "Delivery is paid separately, when your order is ready to be sent out."}
         </p>
 
         {canCheckout ? (

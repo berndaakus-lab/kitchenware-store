@@ -106,7 +106,7 @@ describe("filters and sorting", () => {
   });
 
   it("filters by price range in minor units", async () => {
-    const rows = slugs(await list({ min: 2_000_000, max: 3_000_000, limit: 100 }));
+    const rows = slugs(await list({ min: 20_000, max: 30_000, limit: 100 }));
     expect(rows.sort()).toEqual(["sample-chef-knife-20", "sample-frying-pan-28"]);
   });
 

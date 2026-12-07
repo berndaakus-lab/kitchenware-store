@@ -13,6 +13,9 @@ export function CopyLink() {
         try {
           const url = new URL(window.location.href);
           url.searchParams.delete("placed");
+          url.searchParams.delete("payment");
+          url.searchParams.delete("reference");
+          url.searchParams.delete("trxref");
           await navigator.clipboard.writeText(url.toString());
           setDone(true);
           setTimeout(() => setDone(false), 2000);

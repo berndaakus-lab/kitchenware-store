@@ -37,14 +37,14 @@ const CATEGORIES = [
 ];
 
 const PRODUCTS: Fx[] = [
-  { slug: "sample-frying-pan-28", name: "Frying pan, 28 cm", category: "cookware", description: "Heavy-bottomed non-stick pan that heats evenly and goes from hob to table.\n\nSample product.", specs: { Diameter: "28 cm", Material: "Aluminium" }, sku: "SMP-001", price: 2450000, compareAt: 2900000, stock: 24, featured: true, image: "pan", daysAgo: 4 },
-  { slug: "sample-stock-pot-6l", name: "Stock pot, 6 litre", category: "cookware", description: "Stainless steel pot with a tight-fitting lid.\n\nSample product.", specs: { Capacity: "6 L", Material: "Stainless steel" }, sku: "SMP-002", price: 3850000, compareAt: null, stock: 12, featured: true, image: "pot", daysAgo: 9 },
-  { slug: "sample-baking-tray-set", name: "Baking tray set of 3", category: "bakeware", description: "Carbon steel trays in three sizes.\n\nSample product.", specs: { Pieces: "3", Material: "Carbon steel" }, sku: "SMP-003", price: 1650000, compareAt: null, stock: 40, featured: false, image: "trays", daysAgo: 2 },
-  { slug: "sample-chef-knife-20", name: "Chef knife, 20 cm", category: "knives", description: "Forged blade with a full tang and a balanced handle.\n\nSample product.", specs: { Blade: "20 cm", Material: "High-carbon steel" }, sku: "SMP-004", price: 2950000, compareAt: null, stock: 4, featured: true, image: "knife", daysAgo: 12 },
-  { slug: "sample-chopping-board", name: "Hardwood chopping board", category: "knives", description: "Reversible acacia board with a juice groove.\n\nSample product.", specs: { Size: "40 x 30 cm", Material: "Acacia" }, sku: "SMP-005", price: 1450000, compareAt: null, stock: 0, featured: false, image: "board", daysAgo: 20 },
-  { slug: "sample-dinner-plates-6", name: "Dinner plates, set of 6", category: "tableware", description: "Glazed stoneware plates that are dishwasher safe.\n\nSample product.", specs: { Pieces: "6", Diameter: "27 cm" }, sku: "SMP-006", price: 3200000, compareAt: 3600000, stock: 15, featured: false, image: "plates", daysAgo: 6 },
-  { slug: "sample-utensil-set", name: "Utensil set of 5", category: "kitchen-tools", description: "Silicone heads on wooden handles.\n\nSample product.", specs: { Pieces: "5" }, sku: "SMP-007", price: 1250000, compareAt: null, stock: 30, featured: false, image: "utensils", daysAgo: 15 },
-  { slug: "sample-glass-jars-4", name: "Glass storage jars, 4", category: "storage", description: "Airtight lids keep dry goods fresh.\n\nSample product.", specs: { Pieces: "4", Capacity: "1 L each" }, sku: "SMP-008", price: 1850000, compareAt: null, stock: 22, featured: false, image: "jars", daysAgo: 1 },
+  { slug: "sample-frying-pan-28", name: "Frying pan, 28 cm", category: "cookware", description: "Heavy-bottomed non-stick pan that heats evenly and goes from hob to table.\n\nSample product.", specs: { Diameter: "28 cm", Material: "Aluminium" }, sku: "SMP-001", price: 24500, compareAt: 29000, stock: 24, featured: true, image: "pan", daysAgo: 4 },
+  { slug: "sample-stock-pot-6l", name: "Stock pot, 6 litre", category: "cookware", description: "Stainless steel pot with a tight-fitting lid.\n\nSample product.", specs: { Capacity: "6 L", Material: "Stainless steel" }, sku: "SMP-002", price: 38500, compareAt: null, stock: 12, featured: true, image: "pot", daysAgo: 9 },
+  { slug: "sample-baking-tray-set", name: "Baking tray set of 3", category: "bakeware", description: "Carbon steel trays in three sizes.\n\nSample product.", specs: { Pieces: "3", Material: "Carbon steel" }, sku: "SMP-003", price: 16500, compareAt: null, stock: 40, featured: false, image: "trays", daysAgo: 2 },
+  { slug: "sample-chef-knife-20", name: "Chef knife, 20 cm", category: "knives", description: "Forged blade with a full tang and a balanced handle.\n\nSample product.", specs: { Blade: "20 cm", Material: "High-carbon steel" }, sku: "SMP-004", price: 29500, compareAt: null, stock: 4, featured: true, image: "knife", daysAgo: 12 },
+  { slug: "sample-chopping-board", name: "Hardwood chopping board", category: "knives", description: "Reversible acacia board with a juice groove.\n\nSample product.", specs: { Size: "40 x 30 cm", Material: "Acacia" }, sku: "SMP-005", price: 14500, compareAt: null, stock: 0, featured: false, image: "board", daysAgo: 20 },
+  { slug: "sample-dinner-plates-6", name: "Dinner plates, set of 6", category: "tableware", description: "Glazed stoneware plates that are dishwasher safe.\n\nSample product.", specs: { Pieces: "6", Diameter: "27 cm" }, sku: "SMP-006", price: 32000, compareAt: 36000, stock: 15, featured: false, image: "plates", daysAgo: 6 },
+  { slug: "sample-utensil-set", name: "Utensil set of 5", category: "kitchen-tools", description: "Silicone heads on wooden handles.\n\nSample product.", specs: { Pieces: "5" }, sku: "SMP-007", price: 12500, compareAt: null, stock: 30, featured: false, image: "utensils", daysAgo: 15 },
+  { slug: "sample-glass-jars-4", name: "Glass storage jars, 4", category: "storage", description: "Airtight lids keep dry goods fresh.\n\nSample product.", specs: { Pieces: "4", Capacity: "1 L each" }, sku: "SMP-008", price: 18500, compareAt: null, stock: 22, featured: false, image: "jars", daysAgo: 1 },
 ];
 
 const catName = (slug: string) => CATEGORIES.find((c) => c.slug === slug)?.name ?? null;
@@ -128,14 +128,14 @@ export const fixtureSource: CatalogueSource = {
 
   async deliveryZones() {
     return [
-      { id: "fx-zone-local", name: "Local delivery", feeMinor: 150000, freeOverMinor: 5000000 },
-      { id: "fx-zone-nearby", name: "Nearby towns", feeMinor: 350000, freeOverMinor: null },
+      { id: "fx-zone-local", name: "Local delivery", feeMinor: 0, freeOverMinor: null },
+      { id: "fx-zone-nearby", name: "Nearby towns", feeMinor: 0, freeOverMinor: null },
       { id: "fx-zone-pickup", name: "Store pickup", feeMinor: 0, freeOverMinor: null },
     ];
   },
 
   async deliveryPromo() {
-    return { thresholdMinor: 5000000, zoneName: "Local delivery" };
+    return null; // delivery is paid separately, so there is no free-delivery offer
   },
 
   async slugs() {
