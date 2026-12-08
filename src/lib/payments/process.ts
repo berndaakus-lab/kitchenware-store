@@ -1,5 +1,6 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
+import { sendNotificationsSoon } from "@/lib/notifications/send";
 import type { PaystackTransaction } from "@/lib/paystack/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -38,6 +39,8 @@ export async function applyTransaction(tx: PaystackTransaction): Promise<Payment
       // immediately; works from both the webhook (a route handler) and the return page (a server action).
       revalidateTag("catalogue", { expire: 0 });
     }
+    // The payment (or the problem with it) has queued messages for the customer or the owner.
+    sendNotificationsSoon();
     switch (row.out_result) {
       case "confirmed":
       case "already_confirmed":

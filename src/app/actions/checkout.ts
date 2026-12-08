@@ -54,6 +54,8 @@ export async function placeOrder(_prev: OrderFormState, formData: FormData): Pro
       p_access_token_hash: tokenHash,
       p_currency: siteConfig.currency,
       p_user_id: userId,
+      // An unticked box sends nothing at all, so absence means "no messages".
+      p_notify: values.notify === "on",
     });
 
     if (error) {

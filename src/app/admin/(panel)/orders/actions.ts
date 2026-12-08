@@ -3,6 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { getAdmin, NOT_AUTHORISED } from "@/lib/admin/auth";
 import { errorState, formValues, type FormState } from "@/lib/admin/form-state";
+import { sendNotificationsSoon } from "@/lib/notifications/send";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/orders/status";
 
@@ -40,9 +41,29 @@ export async function changeOrderStatus(_prev: FormState, formData: FormData): P
   }
 
   if (restocked) updateTag("catalogue");
+  sendNotificationsSoon();
   refresh();
   const label = ORDER_STATUS_LABEL[to as OrderStatus].toLowerCase();
   return { status: "success", message: `Order is now ${label}.${restocked ? " Items are back in stock." : ""}` };
+}
+
+/** Stop or restart order messages for a phone number. */
+export async function setCustomerMessages(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await getAdmin())) return NOT_AUTHORISED;
+
+  const values = formValues(formData);
+  const phone = values.phone ?? "";
+  if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return errorState("That didn't look right. Reload the page.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_opt_out", { p_phone: phone, p_opted_out: values.stop === "1" });
+  if (error) {
+    if (error.code === "42501") return NOT_AUTHORISED;
+    console.error("Opt-out change failed", error);
+    return errorState("Couldn't save. Try again in a moment.");
+  }
+  refresh();
+  return { status: "success", message: values.stop === "1" ? "Messages to this number are off." : "Messages to this number are on again." };
 }
 
 /** The owner's private note, the delivery details the customer sees, and clearing "needs attention". */

@@ -1,9 +1,11 @@
 import { CopyLink } from "@/components/shop/copy-link";
+import { OrderMessages } from "@/components/shop/order-messages";
 import { PayButton } from "@/components/shop/pay-button";
 import { PaymentReturn } from "@/components/shop/payment-return";
 import { PlacedCartClear } from "@/components/shop/placed-cart-clear";
 import { SuccessMark } from "@/components/shop/success-mark";
 import { formatMoney } from "@/lib/money";
+import { notificationSettings } from "@/lib/notifications/config";
 import type { OrderView } from "@/lib/orders/queries";
 import { ORDER_STATUS_LABEL } from "@/lib/orders/status";
 import { paystackSecret } from "@/lib/paystack/client";
@@ -28,6 +30,8 @@ export function OrderDetails({
   const paid = order.paymentStatus === "paid";
   const underReview = awaitingPayment && order.needsAttention;
   const firstName = order.customerName.split(" ")[0];
+  // Say nothing about messages if none can be sent.
+  const showMessages = order.messages !== "declined" && notificationSettings().customerChannels.length > 0;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-5 pb-8 pt-10 sm:px-8">
@@ -170,6 +174,16 @@ export function OrderDetails({
             </>
           ) : null}
         </dl>
+        {showMessages ? (
+          <div className="mt-6 border-t border-line pt-4">
+            <OrderMessages
+              number={order.orderNumber}
+              token={token}
+              phone={order.customerPhone}
+              stopped={order.messages === "stopped"}
+            />
+          </div>
+        ) : null}
       </section>
     </div>
   );

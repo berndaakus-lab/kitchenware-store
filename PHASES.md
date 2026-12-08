@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phases 0 to 6 done (approved). Phase 7 built and tested locally; waiting for review before Phase 8. Live checks (Supabase, Paystack test mode, Core Web Vitals on a deployed build) are still pending.
+**Overall:** Phases 0 to 7 done (approved). Phase 8 built and tested locally; waiting for review before Phase 9. Live checks (Supabase, Paystack test mode, Core Web Vitals on a deployed build) are still pending.
 
 ---
 
@@ -203,7 +203,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 7: Customer accounts
-**Status:** Built and tested locally (waiting for review). Needs the Supabase Auth settings in docs/setup.md before it can run for real.
+**Status:** Done (approved). Needs the Supabase Auth settings in docs/setup.md before it can run for real.
 
 **Decisions**
 - Guest orders are matched on the **confirmed email only** (changed from "email or phone"): phone numbers are never verified, so anyone could sign up with a stranger's number.
@@ -232,20 +232,30 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 8: Notifications
-**Status:** Not started
+**Status:** Built and tested locally (waiting for review). No real message has been sent: it needs Arkesel and Meta accounts (docs/notifications.md).
+
+**Decisions**
+- Providers: Arkesel (SMS) and Meta's WhatsApp Cloud API. Each stays off until its keys are set.
+- Messages are queued by the database in the same transaction as the order change, then sent by the app: right away after payments and status changes, and by a one-minute scheduled run from Supabase (Vercel's free scheduler is daily only).
+- "Order received" is sent only if the order is still unpaid after 15 minutes, and at most 3 times a day per number, so checkout can't be used to flood a stranger's phone.
+- Checkout has a ticked "send me updates" box. A "stop" from the order page applies to the phone number; only the owner can turn it back on.
+- The owner gets an SMS for each paid order and for orders needing attention.
 
 **Deliverables**
-- [ ] Notification outbox and worker
-- [ ] WhatsApp and SMS providers
-- [ ] Templates: order received, payment confirmed, processing, dispatched, delivered
-- [ ] Retries and delivery logging
+- [x] Notification outbox and worker
+- [x] WhatsApp and SMS providers
+- [x] Templates: order received, payment confirmed, processing, dispatched, delivered _(WhatsApp wording still has to be submitted to Meta)_
+- [x] Retries and delivery logging
 
 **Acceptance criteria**
-- [ ] One message per event and channel, even if events replay
-- [ ] Failed sends retry and are logged
-- [ ] Opt-out is honoured
+- [x] One message per event and channel, even if events replay _(tested in the database; a rare double send remains possible if the server stops just after the provider accepts a message)_
+- [x] Failed sends retry and are logged _(tested with stand-in provider responses)_
+- [x] Opt-out is honoured _(tested)_
 
-**Summary:** _pending_
+**Summary**
+- Tests: 274 passing (29 new). Typecheck, lint and `next build` pass. Checkout, order page and admin order page checked at phone width with stand-in data.
+- New: migration `notifications`, `src/lib/notifications/`, `/api/cron/notifications`, `docs/notifications.md`.
+- Outstanding: no real send through either provider; no delivery receipts ("Sent" means accepted by the provider); WhatsApp error responses are handled generically because Meta's error format wasn't confirmed.
 
 ---
 

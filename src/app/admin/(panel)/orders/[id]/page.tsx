@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderActions, OrderNotesForm } from "@/components/admin/order-actions";
+import { MessagesToggle } from "@/components/admin/messages-toggle";
 import { Badge, PageHeader, buttonClass } from "@/components/ui";
 import { formatDateTime, statusTone } from "@/lib/admin/format";
 import { formatMoney } from "@/lib/money";
@@ -35,7 +36,30 @@ type Order = {
   items: { id: string; product_name: string; sku: string | null; unit_price_minor: number; quantity: number; line_total_minor: number }[];
   events: { id: string; actor_id: string | null; from_status: OrderStatus | null; to_status: OrderStatus; note: string | null; created_at: string }[];
   payments: { id: string; reference: string; status: string; amount_minor: number; gateway_response: string | null; created_at: string }[];
+  notify: boolean;
+  notifications: {
+    id: string;
+    channel: "sms" | "whatsapp";
+    template: string;
+    status: "pending" | "sent" | "failed" | "skipped";
+    attempts: number;
+    last_error: string | null;
+    scheduled_at: string;
+    sent_at: string | null;
+    created_at: string;
+  }[];
 };
+
+const MESSAGE_LABEL: Record<string, string> = {
+  order_received: "Unpaid order reminder",
+  payment_confirmed: "Payment received",
+  processing: "Being prepared",
+  dispatched: "On its way",
+  delivered: "Delivered",
+  owner_new_order: "Alert to you: new order",
+  owner_attention: "Alert to you: needs attention",
+};
+const SEND_LABEL = { pending: "Waiting to send", sent: "Sent", failed: "Failed", skipped: "Not sent" } as const;
 
 const PAYMENT_LABEL: Record<string, string> = { pending: "Started", success: "Received", failed: "Failed", abandoned: "Not finished" };
 
@@ -52,7 +76,8 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
        subtotal_minor, delivery_fee_minor, total_minor, created_at,
        items:order_items(id, product_name, sku, unit_price_minor, quantity, line_total_minor),
        events:order_events(id, actor_id, from_status, to_status, note, created_at),
-       payments(id, reference, status, amount_minor, gateway_response, created_at)`,
+       payments(id, reference, status, amount_minor, gateway_response, created_at), notify,
+       notifications(id, channel, template, status, attempts, last_error, scheduled_at, sent_at, created_at)`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -63,6 +88,11 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
   const events = [...o.events].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const payments = [...o.payments].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const digits = o.customer_phone.replace(/\D/g, "");
+  const messages = [...o.notifications].sort(
+    (a, b) => a.created_at.localeCompare(b.created_at) || a.channel.localeCompare(b.channel),
+  );
+  const optOut = await supabase.from("notification_opt_outs").select("phone").eq("phone", o.customer_phone).maybeSingle();
+  if (optOut.error) throw new Error(`opt-out lookup failed: ${optOut.error.message}`);
 
   return (
     <>
@@ -181,6 +211,37 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
                 </li>
               ))}
             </ol>
+          </section>
+
+          <section aria-labelledby="messages-heading">
+            <h2 id="messages-heading" className="text-heading">Messages</h2>
+            {!o.notify ? (
+              <p className="mt-3 text-sm text-ink-muted">The customer asked for no messages about this order.</p>
+            ) : null}
+            {messages.length === 0 ? (
+              <p className="mt-3 text-sm text-ink-muted">Nothing queued for this order.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line border-y border-line text-sm">
+                {messages.map((m) => (
+                  <li key={m.id} className="py-3">
+                    <p className="flex justify-between gap-4">
+                      <span className="font-medium">
+                        {MESSAGE_LABEL[m.template] ?? m.template} · {m.channel === "sms" ? "SMS" : "WhatsApp"}
+                      </span>
+                      <span className={`shrink-0 ${m.status === "failed" ? "text-pepper" : "text-ink-muted"}`}>{SEND_LABEL[m.status]}</span>
+                    </p>
+                    <p className="break-words text-ink-muted">
+                      {formatDateTime(m.sent_at ?? (m.status === "pending" ? m.scheduled_at : m.created_at))}
+                      {m.attempts > 1 ? ` · ${m.attempts} attempts` : ""}
+                      {m.last_error ? ` · ${m.last_error}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-3">
+              <MessagesToggle phone={o.customer_phone} stopped={Boolean(optOut.data)} />
+            </div>
           </section>
 
           <section aria-labelledby="notes-heading">

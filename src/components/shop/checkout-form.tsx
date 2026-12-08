@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { placeOrder } from "@/app/actions/checkout";
 import { Field, buttonClass, describedBy, inputClass } from "@/components/ui";
+import { siteConfig } from "@/config/site";
 import { deliveryFeeMinor } from "@/lib/checkout/delivery";
 import { idleOrderState } from "@/lib/checkout/state";
 import type { DeliveryZone } from "@/lib/catalogue/types";
@@ -130,6 +131,16 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
               {...describedBy("phone", err.phone, "hint")}
             />
           </Field>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="notify"
+              // Ticked on first view; after a failed submit, whatever the customer left it as.
+              defaultChecked={v.name === undefined || v.notify === "on"}
+              className="mt-0.5 size-5 shrink-0 accent-enamel"
+            />
+            <span>Send me updates about this order from {siteConfig.name} by SMS and WhatsApp.</span>
+          </label>
           <Field label="Email (optional)" name="email" error={err.email} hint="For your receipt.">
             <input id="email" name="email" type="email" inputMode="email" autoComplete="email" defaultValue={v.email} className={inputClass} {...describedBy("email", err.email, "hint")} />
           </Field>

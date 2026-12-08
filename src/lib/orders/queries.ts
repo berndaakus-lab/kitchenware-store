@@ -18,6 +18,8 @@ export type OrderView = {
   instructions: string | null;
   /** Rider or courier and any delivery fee to pay, written by the owner when sending the order. */
   dispatchDetails: string | null;
+  /** Whether order messages go to this phone: yes, declined at checkout, or stopped since. */
+  messages: "on" | "declined" | "stopped";
   subtotalMinor: number;
   deliveryFeeMinor: number;
   totalMinor: number;
@@ -42,11 +44,12 @@ export async function getOwnOrder(number: string, userId: string): Promise<Order
 
 // Uses the service role, so it returns exactly the fields the order page shows and nothing else.
 async function findOrder(number: string, column: "access_token_hash" | "user_id", value: string): Promise<OrderView | null> {
-  const { data, error } = await createAdminClient()
+  const db = createAdminClient();
+  const { data, error } = await db
     .from("orders")
     .select(
       `order_number, status, payment_status, needs_attention, customer_name, customer_phone, customer_email,
-       delivery_zone_name, delivery_address, delivery_instructions, dispatch_details,
+       delivery_zone_name, delivery_address, delivery_instructions, dispatch_details, notify,
        subtotal_minor, delivery_fee_minor, total_minor, created_at,
        items:order_items(product_name, unit_price_minor, quantity, line_total_minor, created_at)`,
     )
@@ -61,8 +64,12 @@ async function findOrder(number: string, column: "access_token_hash" | "user_id"
     .sort((a, b) => a.created_at.localeCompare(b.created_at))
     .map((i) => ({ name: i.product_name, unitMinor: i.unit_price_minor, quantity: i.quantity, lineMinor: i.line_total_minor }));
 
+  const optOut = await db.from("notification_opt_outs").select("phone").eq("phone", data.customer_phone).maybeSingle();
+  if (optOut.error) throw new Error(`opt-out lookup failed: ${optOut.error.message}`);
+
   return {
     orderNumber: data.order_number,
+    messages: !data.notify ? "declined" : optOut.data ? "stopped" : "on",
     status: data.status,
     paymentStatus: data.payment_status,
     needsAttention: data.needs_attention,

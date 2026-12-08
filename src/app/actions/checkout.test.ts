@@ -22,8 +22,8 @@ vi.mock("@/lib/supabase/admin", () => ({
       if (failWith) return { data: null, error: failWith };
       try {
         const res = await db.query(
-          `select * from public.${name}($1::jsonb, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-          [JSON.stringify(a.p_items), a.p_zone_id, a.p_customer_name, a.p_customer_phone, a.p_customer_email, a.p_address, a.p_instructions, a.p_access_token_hash, a.p_currency, a.p_user_id],
+          `select * from public.${name}($1::jsonb, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          [JSON.stringify(a.p_items), a.p_zone_id, a.p_customer_name, a.p_customer_phone, a.p_customer_email, a.p_address, a.p_instructions, a.p_access_token_hash, a.p_currency, a.p_user_id, a.p_notify],
         );
         return { data: res.rows, error: null };
       } catch (e) {
@@ -110,6 +110,15 @@ describe("placeOrder", () => {
     expect(await ownerOf((await submit(form({ user_id: member, p_user_id: member }))).redirect)).toBeNull();
     signedInAs = member;
     expect(await ownerOf((await submit(form())).redirect)).toBe(member);
+  });
+
+  it("records whether the customer asked for order messages", async () => {
+    const choiceOf = async (redirect: string | null) =>
+      (await db.query<{ notify: boolean }>(`select notify from public.orders where order_number = $1`, [
+        /KW-\d{6}/.exec(redirect ?? "")![0],
+      ])).rows[0].notify;
+    expect(await choiceOf((await submit(form({ notify: "on" }))).redirect)).toBe(true);
+    expect(await choiceOf((await submit(form())).redirect)).toBe(false);
   });
 
   it("returns field errors without touching the database", async () => {
