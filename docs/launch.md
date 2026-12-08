@@ -1,0 +1,79 @@
+# Going live
+
+Work through this in order. Nothing here has been done yet: it needs your accounts.
+
+## 0. Decide first
+
+- **Shop name and description.** Still the placeholder "Kitchenware Store": change `src/config/site.ts` (and the WhatsApp templates and `supabase/templates/`).
+- **Contact details** (`NEXT_PUBLIC_CONTACT_*`) and a **domain**.
+- **How many days** customers have to ask for a return.
+- **Paid plans.** Vercel's free Hobby plan is for non-commercial use, so a shop needs a paid Vercel plan. Supabase's free plan has no automatic backups and pauses unused projects; use a paid plan for the live shop.
+- **Data protection.** Ghana's Data Protection Act, 2012 (Act 843) has a registration requirement for those who handle personal data. Check with the Data Protection Commission what applies to you.
+
+## 1. Supabase (a new project, just for production)
+
+1. Apply every migration in `supabase/migrations/`, in order (`npx supabase link`, then `npx supabase db push`). **Do not run `seed.sql`.**
+2. Add your delivery options. There is no admin screen for these, so run this in the SQL editor with your own names (0 = nothing charged on the site):
+
+   ```sql
+   insert into public.delivery_zones (name, fee_minor, position) values
+     ('Accra delivery', 0, 1),
+     ('Other towns', 0, 2),
+     ('Pick up at the shop', 0, 3);
+   ```
+
+3. Follow "Customer accounts" in [setup.md](setup.md). **Confirm email must be on**, with your Site URL, redirect URLs and both email templates.
+4. **Connect your own email sender (SMTP). This blocks launch:** Supabase's built-in sender allows only a couple of emails an hour, so customers could not confirm accounts or reset passwords.
+5. Create your admin account (end of setup.md).
+
+## 2. Vercel
+
+1. Import the GitHub repository.
+2. Add the variables from `.env.example` to **Production**. Set them before building: the site's security rules include your Supabase address as it was at build time.
+   - Required: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `PAYSTACK_SECRET_KEY`, `CRON_SECRET`, contact details.
+   - Messages: see [notifications.md](notifications.md).
+   - Never set `CATALOGUE_FIXTURES` or `ARKESEL_SANDBOX` in production.
+3. Add your domain, then make `NEXT_PUBLIC_SITE_URL` match it exactly and redeploy.
+4. Use a **separate** Supabase project and Paystack **test** key for Preview deployments, so trying things never touches real orders. (Vercel's preview toolbar is blocked by the site's security rules; that is expected.)
+
+## 3. Paystack
+
+1. Finish Paystack's business verification so you can accept live payments.
+2. Production only: set `PAYSTACK_SECRET_KEY` to the `sk_live_` key.
+3. Set the **Live Webhook URL** to `https://YOUR-DOMAIN/api/paystack/webhook`.
+
+## 4. The scheduled run (required)
+
+Set it up as described in [notifications.md](notifications.md), section 3, even if you send no messages: the same run cancels orders left unpaid for three days.
+
+## 5. Legal pages and analytics
+
+1. Run the site locally and read `/privacy`, `/terms` and `/returns`. They describe how the site works; they are **not legal advice**. Change anything that isn't true for your business (files in `src/app/(shop)/`), ideally with a lawyer's help.
+2. Set `NEXT_PUBLIC_RETURN_DAYS` and `NEXT_PUBLIC_LEGAL_PAGES=1`, then redeploy. The links appear in the footer.
+3. Optional page-view counts: enable Web Analytics in the Vercel project, set `NEXT_PUBLIC_ANALYTICS_SCRIPT` to the script path from Vercel's plain HTML setup snippet (it looks like `/<unique-path>/script.js`), and redeploy. Account, order and admin pages are never counted.
+
+## 6. Backups and monitoring
+
+- **Backups:** paid Supabase plans back the database up daily. Check it under Database > Backups. For your own copy, `npx supabase db dump --data-only -f backup.sql` (needs Docker Desktop); keep it somewhere private, it contains customer details. **Product photos are not in database backups**, so keep the originals.
+- **Uptime:** point a monitor (for example UptimeRobot or Better Stack) at `https://YOUR-DOMAIN/api/health`, alerting on anything other than 200.
+- **Errors:** check Vercel's logs after launch. An error page shows a reference number that matches a log line.
+- **Money:** each day for the first weeks, compare Paystack's transactions with paid orders, and open anything marked "needs attention".
+
+## 7. Test before announcing
+
+Do this on the live site with a real, cheap product and your own phone.
+
+- [ ] Browse, search, add to cart, check out as a guest
+- [ ] Pay with real money (mobile money and a card if you can), then refund yourself in Paystack and record the refund on the order
+- [ ] The order shows Paid in admin, stock went down, your alert and the customer message arrived
+- [ ] Paystack's dashboard shows the webhook was delivered successfully
+- [ ] Create an account with the same email: confirm it, and the order appears
+- [ ] Reset the password
+- [ ] Move the order through being prepared, sent out and delivered from your phone
+- [ ] Run Lighthouse (Chrome DevTools, mobile) on the home, shop, product and checkout pages. Aim for 90+ in every column
+- [ ] `/api/health` returns 200
+
+## Limits to know about
+
+- The site limits how often one visitor can order, sign in, ask for emails and so on (`src/lib/rate-limit.ts`). It reads the visitor's address from a header Vercel sets; on another host, make sure your proxy overwrites `x-forwarded-for`. If the limiter itself fails, it lets people through and logs it.
+- Supabase has its own limits on sign-ups and password emails per network address, and because the site calls Supabase from its servers, customers share them. The site's limits stop one visitor using them up. If real customers start seeing "Too many attempts" on a busy day, raise them under Authentication > Rate Limits.

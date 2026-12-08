@@ -19,18 +19,17 @@ export function CartLink() {
         openCart();
       }}
       className="btn-motion inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium hover:bg-surface"
-      aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart, empty"}
     >
       Cart
       <span
         key={pulse}
-        aria-hidden="true"
         className={`${pulse > 0 ? "bump " : ""}inline-flex min-w-6 justify-center rounded-sm px-1.5 text-xs tabular-nums transition-colors duration-[var(--dur-quick)] ${
           count > 0 ? "bg-enamel text-on-enamel" : "border border-line-strong text-ink-muted"
         }`}
       >
         {count}
       </span>
+      <span className="sr-only">{count === 1 ? "item" : "items"}</span>
     </Link>
   );
 }

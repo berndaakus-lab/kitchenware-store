@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { getCategories } from "@/lib/catalogue/queries";
+import { legalLinks } from "@/lib/legal";
 
 const linkClass = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
 
@@ -76,9 +77,22 @@ export async function SiteFooter() {
         ) : null}
       </div>
       <div className="border-t border-line">
-        <p className="mx-auto w-full max-w-6xl px-5 py-4 text-sm text-ink-muted sm:px-8">
-          © {siteConfig.name}
-        </p>
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 px-5 py-2 text-sm text-ink-muted sm:px-8">
+          <p className="py-2">© {siteConfig.name}</p>
+          {legalLinks.length > 0 && (
+            <nav aria-label="Legal">
+              <ul className="flex gap-x-5">
+                {legalLinks.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className={linkClass}>
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </div>
       </div>
     </footer>
   );

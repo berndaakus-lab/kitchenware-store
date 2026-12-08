@@ -9,6 +9,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     rpc: async (name: string, args: Record<string, unknown>) => {
       if (name === "claim_notifications") return { data: claimed, error: null };
+      if (name === "expire_unpaid_orders") return { data: 2, error: null };
       finished.push(args);
       return { data: null, error: null };
     },
@@ -160,6 +161,6 @@ describe("scheduled run", () => {
   it("returns counts only", async () => {
     vi.stubEnv("CRON_SECRET", "s3cret");
     const response = await call("Bearer s3cret");
-    expect(await response.json()).toEqual({ sent: 0, retry: 0, failed: 0, skipped: 0 });
+    expect(await response.json()).toEqual({ sent: 0, retry: 0, failed: 0, skipped: 0, expired: 2 });
   });
 });

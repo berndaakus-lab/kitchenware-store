@@ -8,6 +8,7 @@ import { getUserId } from "@/lib/account/auth";
 import type { OrderFormState } from "@/lib/checkout/state";
 import { describeOrderError, parseCheckout } from "@/lib/checkout/validation";
 import { hasPublicSupabaseEnv } from "@/lib/env";
+import { allow } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -17,7 +18,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * transaction. The customer is then sent to a private order link; only a hash of its token is
  * stored, so an order can't be opened from its number alone.
  *
- * Rate limiting arrives in Phase 9. The honeypot field below stops simple form-filling bots.
+ * Orders are rate limited, and the honeypot field below stops simple form-filling bots.
  */
 export async function placeOrder(_prev: OrderFormState, formData: FormData): Promise<OrderFormState> {
   const values = formValues(formData);
@@ -33,6 +34,10 @@ export async function placeOrder(_prev: OrderFormState, formData: FormData): Pro
   }
   if (!hasPublicSupabaseEnv()) {
     return errorState("Checkout isn't available right now. Please try again later.", undefined, values);
+  }
+
+  if (!(await allow("order"))) {
+    return errorState("That's a lot of orders in a short time. Please wait a few minutes, then try again.", undefined, values);
   }
 
   const token = randomBytes(32).toString("base64url");

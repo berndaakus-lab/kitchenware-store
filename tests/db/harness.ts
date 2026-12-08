@@ -12,6 +12,12 @@ const SUPABASE_STUBS = `
   create role authenticated nologin;
   create role service_role nologin bypassrls;
 
+  -- Supabase grants every new table, sequence and function in public to the browser roles by
+  -- default. Reproduced here so that a migration which forgets to revoke is caught by the tests.
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+
   create schema extensions;
   create schema auth;
   create schema storage;

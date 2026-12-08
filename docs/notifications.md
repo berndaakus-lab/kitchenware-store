@@ -44,7 +44,7 @@ If your templates use another language code (for example `en_US`), set `WHATSAPP
 
 ## 3. The scheduled run (required)
 
-Messages are sent right after a payment or a status change, but the unpaid reminder and all retries need something to call the site every minute. Set `CRON_SECRET` to a long random string, then run this in the Supabase SQL editor with your address and the same secret:
+Messages are sent right after a payment or a status change, but the unpaid reminder, all retries and the cancelling of orders left unpaid for three days need something to call the site every minute. Set `CRON_SECRET` to a long random string, then run this in the Supabase SQL editor with your address and the same secret:
 
 ```sql
 create extension if not exists pg_cron;

@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phases 0 to 7 done (approved). Phase 8 built and tested locally; waiting for review before Phase 9. Live checks (Supabase, Paystack test mode, Core Web Vitals on a deployed build) are still pending.
+**Overall:** Phases 0 to 8 done (approved). Phase 9 code and guides are done; going live (docs/launch.md) needs the owner's accounts. Live checks (Supabase, Paystack test mode, Core Web Vitals on a deployed build) are still pending.
 
 ---
 
@@ -232,7 +232,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 8: Notifications
-**Status:** Built and tested locally (waiting for review). No real message has been sent: it needs Arkesel and Meta accounts (docs/notifications.md).
+**Status:** Done (approved). No real message has been sent: it needs Arkesel and Meta accounts (docs/notifications.md).
 
 **Decisions**
 - Providers: Arkesel (SMS) and Meta's WhatsApp Cloud API. Each stays off until its keys are set.
@@ -260,20 +260,31 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 9: Hardening and launch
-**Status:** Not started
+**Status:** In progress. Everything that can be done without the owner's accounts is built and tested.
+
+**Decisions**
+- Rate limits are counted in the database (serverless instances share no memory), keyed by hashes, and fail open so a limiter fault never stops sales.
+- Orders unpaid for three days are cancelled by the same scheduled run that sends messages. Orders with recent payment activity or needing attention are left alone.
+- The security policy allows inline scripts: a stricter nonce policy would stop storefront pages being cached.
+- Legal pages stay hidden in production until the owner has read them and switched them on. The returns window is the owner's to set.
+- Analytics is Vercel's script without a new package, off by default, and never counts private pages or query strings.
 
 **Deliverables**
-- [ ] Security review and rate limiting
-- [ ] Error pages
-- [ ] Accessibility pass
-- [ ] Image and performance tuning
-- [ ] Legal pages, sitemap, analytics
-- [ ] Production environment and domain
-- [ ] Owner handover guide
+- [x] Security review and rate limiting
+- [x] Error pages
+- [x] Accessibility pass _(automated axe checks; no manual screen reader test)_
+- [x] Image and performance tuning _(not measured: needs a deployed build)_
+- [x] Legal pages, sitemap, analytics _(legal wording needs the owner's review)_
+- [ ] Production environment and domain _(steps in docs/launch.md)_
+- [x] Owner handover guide
 
 **Acceptance criteria**
 - [ ] Lighthouse and accessibility targets met
 - [ ] Full test purchase succeeds in production
-- [ ] Backups and monitoring in place
+- [ ] Backups and monitoring in place _(health check at /api/health and instructions written; nothing set up yet)_
 
-**Summary:** _pending_
+**Summary**
+- Tests: 291 passing (17 new), including a check that visitors and customers can call only the intended database functions. Typecheck, lint and `next build` pass.
+- Security review: database permissions, admin actions and headers checked. Added rate limits, a content security policy, HSTS and no-referrer on private pages. No outside penetration test.
+- axe found no violations on the pages checked (shop, product, checkout, sign-in, account, order, admin) after fixing the cart link label and repeated image descriptions.
+- Outstanding: nothing has run against real Supabase, Paystack, Arkesel or Meta; no Lighthouse run; no admin screen for delivery options (added by SQL, docs/launch.md); Supabase types not generated; checkout does not pre-fill a signed-in customer's details; customers cannot edit or delete their account themselves; brand name is still a placeholder.

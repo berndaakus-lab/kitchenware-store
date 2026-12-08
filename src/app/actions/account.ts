@@ -15,6 +15,7 @@ import {
 } from "@/lib/account/validation";
 import { errorState, formValues } from "@/lib/admin/form-state";
 import { hasPublicSupabaseEnv } from "@/lib/env";
+import { allow, visitor } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 const UNAVAILABLE = "Accounts aren't available right now. You can still check out as a guest.";
@@ -32,6 +33,7 @@ export async function signUp(_prev: AccountState, formData: FormData): Promise<A
   if (!hasPublicSupabaseEnv()) return errorState(UNAVAILABLE, undefined, keep);
 
   const { name, email, password } = parsed.data;
+  if (!(await allow("signUp"))) return errorState(TOO_MANY, undefined, keep);
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -69,6 +71,11 @@ export async function signIn(_prev: AccountState, formData: FormData): Promise<A
   if (!parsed.success) return errorState(CHECK, fieldErrors(parsed.error), keep);
   if (!hasPublicSupabaseEnv()) return errorState(UNAVAILABLE, undefined, keep);
 
+  // Per visitor and account together (guessing one password) and per visitor overall (trying many accounts).
+  if (!(await allow("signInVisitor")) || !(await allow("signIn", `${parsed.data.email}|${await visitor()}`))) {
+    return errorState(TOO_MANY, undefined, keep);
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
@@ -86,6 +93,7 @@ export async function signIn(_prev: AccountState, formData: FormData): Promise<A
 export async function resendConfirmation(_prev: AccountState, formData: FormData): Promise<AccountState> {
   const parsed = emailSchema.safeParse(formValues(formData));
   if (!parsed.success || !hasPublicSupabaseEnv()) return errorState(GENERIC);
+  if (!(await allow("email")) || !(await allow("email", parsed.data.email))) return errorState(TOO_MANY);
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({ type: "signup", email: parsed.data.email });
   if (error) {
@@ -101,6 +109,8 @@ export async function requestPasswordReset(_prev: AccountState, formData: FormDa
   const parsed = emailSchema.safeParse(values);
   if (!parsed.success) return errorState(CHECK, fieldErrors(parsed.error), keep);
   if (!hasPublicSupabaseEnv()) return errorState(UNAVAILABLE, undefined, keep);
+  // Limited per address too, so nobody can fill a stranger's inbox from many places.
+  if (!(await allow("email")) || !(await allow("email", parsed.data.email))) return errorState(TOO_MANY, undefined, keep);
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {

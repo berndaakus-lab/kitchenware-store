@@ -2,6 +2,7 @@
 
 import { hasPublicSupabaseEnv } from "@/lib/env";
 import { errorState, type FormState } from "@/lib/admin/form-state";
+import { allow } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
@@ -12,8 +13,8 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
  *
  * - Honeypot field `website`: bots fill it in, people never see it. Bots get a fake success.
  * - Duplicates look like success so the form can't be used to discover who is subscribed.
- * - Addresses are stored unconfirmed. A confirmation email is added with notifications (Phase 8);
- *   rate limiting is added in Phase 9.
+ * - Sign-ups are rate limited. Addresses are stored unconfirmed: nothing emails them yet, and any
+ *   future mailing must confirm each address first and offer an unsubscribe link.
  */
 export async function subscribeNewsletter(_prev: FormState, formData: FormData): Promise<FormState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -26,6 +27,10 @@ export async function subscribeNewsletter(_prev: FormState, formData: FormData):
   }
   if (!hasPublicSupabaseEnv()) {
     return errorState("Sign-up isn't available right now. Please try again later.", undefined, { email });
+  }
+
+  if (!(await allow("newsletter"))) {
+    return errorState("Too many sign-ups from here. Please try again later.", undefined, { email });
   }
 
   try {

@@ -7,6 +7,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/env", () => ({ hasPublicSupabaseEnv: () => true }));
+const allow = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/lib/rate-limit", () => ({ allow, visitor: async () => "203.0.113.7" }));
 
 let userId: string | null = null;
 vi.mock("@/lib/account/auth", () => ({ getUserId: async () => userId }));
@@ -39,6 +41,22 @@ beforeEach(() => {
   userId = null;
   for (const fn of Object.values(auth)) fn.mockReset().mockResolvedValue(ok);
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("rate limits", () => {
+  it("stops before Supabase is asked", async () => {
+    allow.mockResolvedValue(false);
+    const attempts = [
+      await signUp(idleAccountState, form(newAccount)),
+      await signIn(idleAccountState, form({ email: "ama@example.com", password: "guess" })),
+      await requestPasswordReset(idleAccountState, form({ email: "ama@example.com" })),
+    ];
+    for (const state of attempts) expect(state.message).toContain("Too many attempts");
+    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
+    allow.mockResolvedValue(true);
+  });
 });
 
 describe("sign up", () => {

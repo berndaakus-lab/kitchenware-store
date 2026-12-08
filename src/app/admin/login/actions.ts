@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeAdminNext } from "@/lib/admin/auth";
 import { errorState, formValues, type FormState } from "@/lib/admin/form-state";
+import { allow, visitor } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 const credentials = z.object({
@@ -18,6 +19,10 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     const errors: Record<string, string> = {};
     for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
     return errorState("Check the highlighted fields.", errors, { email: values.email ?? "" });
+  }
+
+  if (!(await allow("signInVisitor")) || !(await allow("signIn", `${parsed.data.email}|${await visitor()}`))) {
+    return errorState("Too many attempts. Please wait a few minutes and try again.", undefined, { email: parsed.data.email });
   }
 
   const supabase = await createClient();

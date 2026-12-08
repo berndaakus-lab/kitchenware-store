@@ -1,13 +1,14 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { sendDueNotifications } from "@/lib/notifications/send";
+import { expireUnpaidOrders } from "@/lib/orders/expire";
 
 export const maxDuration = 60;
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
 /**
- * Sends due messages and retries. Call it every minute (see docs/notifications.md) with
- * "Authorization: Bearer <CRON_SECRET>". Reports counts only, never who was messaged.
+ * The scheduled job: cancels abandoned unpaid orders, then sends due messages and retries. Call it every
+ * minute (see docs/notifications.md) with "Authorization: Bearer <CRON_SECRET>". Reports counts only.
  */
 async function handle(request: Request): Promise<Response> {
   const secret = process.env.CRON_SECRET?.trim();
@@ -17,7 +18,8 @@ async function handle(request: Request): Promise<Response> {
     return new Response("Unauthorised", { status: 401 });
   }
   try {
-    return Response.json(await sendDueNotifications(40));
+    const expired = await expireUnpaidOrders();
+    return Response.json({ ...(await sendDueNotifications(40)), expired });
   } catch (e) {
     console.error("Scheduled notification run failed", e instanceof Error ? e.message : e);
     return new Response("Failed", { status: 500 });

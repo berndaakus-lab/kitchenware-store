@@ -14,7 +14,8 @@ export function ProductTile({ product, priority = false, sizes }: { product: Pro
         <div className={stock.purchasable ? "" : "opacity-70"}>
           <ProductImage
             src={product.coverUrl}
-            alt={product.coverAlt ?? product.name}
+            // The name is already in the link; only a description that adds something is read out too.
+            alt={product.coverAlt && product.coverAlt !== product.name ? product.coverAlt : ""}
             sizes={sizes ?? "(min-width: 1024px) 22vw, (min-width: 640px) 33vw, 50vw"}
             priority={priority}
             imageClassName="zoom-img"

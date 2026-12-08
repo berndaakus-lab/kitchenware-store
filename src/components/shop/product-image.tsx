@@ -26,7 +26,9 @@ export function ProductImage({ src, alt, sizes, priority = false, className = ""
           alt={alt}
           fill
           sizes={sizes}
-          priority={priority}
+          // Above-the-fold photos load first; everything else waits until it is near the screen.
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
           // Local sample SVGs don't go through the optimiser.
           unoptimized={src.startsWith("/fixtures/")}
           className={`object-contain p-[6%] mix-blend-multiply ${imageClassName}`}

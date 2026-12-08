@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/env", () => ({ hasPublicSupabaseEnv: () => true }));
+vi.mock("@/lib/rate-limit", () => ({ allow: async () => true }));
 
 let signedInAs: string | null = null;
 vi.mock("@/lib/account/auth", () => ({ getUserId: async () => signedInAs }));

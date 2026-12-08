@@ -9,6 +9,7 @@ import { looksLikeOrderAccess, looksLikeOrderNumber } from "@/lib/orders/access"
 import { resolveAccessHash } from "@/lib/orders/resolve";
 import { applyTransaction, type PaymentOutcome } from "@/lib/payments/process";
 import type { PayFormState, VerifyResult } from "@/lib/payments/state";
+import { allow } from "@/lib/rate-limit";
 import { initializeTransaction, PaystackError, paystackSecret, verifyTransaction } from "@/lib/paystack/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -41,6 +42,8 @@ export async function startPayment(_prev: PayFormState, formData: FormData): Pro
   const token = String(formData.get("token") ?? "");
   if (!wellFormed(number, token)) return errorState("We couldn't find that order.");
   if (!hasPublicSupabaseEnv() || !paystackSecret()) return errorState(UNAVAILABLE);
+
+  if (!(await allow("payment"))) return errorState("Too many attempts. Please wait a few minutes, then try again.");
 
   const orderPath = token ? `/orders/${number}?t=${token}` : `/account/orders/${number}`;
   // Letters, digits and dashes only: valid for Paystack and unguessable.
@@ -111,6 +114,8 @@ export async function startPayment(_prev: PayFormState, formData: FormData): Pro
 export async function verifyPayment(number: string, token: string): Promise<VerifyResult> {
   if (typeof number !== "string" || typeof token !== "string" || !wellFormed(number, token)) return "unavailable";
   if (!hasPublicSupabaseEnv() || !paystackSecret()) return "unavailable";
+  // Over the limit, don't ask Paystack again yet; the webhook still records the payment.
+  if (!(await allow("paymentCheck"))) return "pending";
 
   try {
     const hash = await resolveAccessHash(number, token);
