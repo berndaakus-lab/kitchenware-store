@@ -1,0 +1,12 @@
+/** Shown inside the admin shell while a page loads its data, so moving between sections feels immediate. */
+export default function AdminLoading() {
+  return (
+    <div aria-busy="true">
+      <span className="sr-only">Loading…</span>
+      <div className="skeleton h-9 w-48 rounded-sm" />
+      <div className="skeleton mt-6 h-16 rounded-md" />
+      <div className="skeleton mt-3 h-16 rounded-md" />
+      <div className="skeleton mt-3 h-16 rounded-md" />
+    </div>
+  );
+}

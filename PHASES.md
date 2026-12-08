@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phases 0 to 3 done (approved). Phase 4 built, tested and pushed (taken as accepted when Phase 5 was started). Phase 5 built and tested locally; waiting for review before Phase 6. Live checks (Supabase, Core Web Vitals on a deployed build) are still pending.
+**Overall:** Phases 0 to 5 done (approved). Phase 6 built and tested locally; waiting for review before Phase 7. Live checks (Supabase, Paystack test mode, Core Web Vitals on a deployed build) are still pending.
 
 ---
 
@@ -134,7 +134,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 5: Paystack payments
-**Status:** Built and tested locally (waiting for review). Paystack test mode has not been run yet: it needs a Paystack test account and a Supabase project (see Outstanding).
+**Status:** Done (approved). Paystack test mode has not been run yet: it needs a Paystack test account and a Supabase project (see Outstanding).
 
 **Decisions**
 - The amount charged always comes from the order in the database, never from the request. A tampered form field changes nothing (tested).
@@ -173,21 +173,32 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 6: Admin orders and customers
-**Status:** Not started
+**Status:** Built and tested locally (waiting for review).
+
+**Decisions**
+- The owner can no longer edit orders directly in the database (that included totals and "paid"). Every change goes through two admin functions that check the role, allow only sensible moves and keep the history. "Paid" can only be set by a verified Paystack payment.
+- Order flow: awaiting payment (cancel only), paid, being prepared, sent out, delivered. Cancelling or refunding a paid order needs a reason. A refund is only *recorded* here; the money is sent back in Paystack. Putting items back in stock is a tick box (on by default before the order is sent), and happens at most once.
+- "Delivery details" (rider, number, fee to pay) are written when sending an order and shown to the customer on their order page. This fits delivery being paid separately.
+- Customers are grouped by phone number until accounts exist (Phase 7). Their address uses an order id, so phone numbers don't end up in logs.
+- Sales figures are money received for orders not cancelled or refunded, by Ghana day.
 
 **Deliverables**
-- [ ] Motion: admin dialogs and toasts use the same tokens (quick, no decorative effects)
-- [ ] Order list and detail
-- [ ] Status updates with history and delivery info
-- [ ] Customer list and order history
-- [ ] Dashboard metrics
+- [x] Motion: admin messages and confirm panels use the shared tokens (short fade-up, no decoration)
+- [x] Order list (tabs, search, "needs attention") and order detail (items, customer, call and WhatsApp, payments, history)
+- [x] Status updates with history and delivery details; private notes; clearing "needs attention"
+- [x] Customer list and order history
+- [x] Dashboard figures
 
 **Acceptance criteria**
-- [ ] Every status change writes an `order_events` row
-- [ ] Dashboard figures match the database
-- [ ] Owner can process an order from a phone
+- [x] Every status change writes an `order_events` row _(tested, including who made it and any note)_
+- [x] Dashboard figures match the database _(tested against known orders, including old, refunded and unpaid ones)_
+- [ ] Owner can process an order from a phone _(layout checked at 375px with stand-in data: no sideways scroll, next step at the top, large buttons; not yet tried signed in on a real phone against a real database)_
 
-**Summary:** _pending_
+**Summary**
+- Tests: 223 passing (16 new). Every status move from every status is checked against what the screen offers. Typecheck, lint and `next build` pass.
+- New: migration `admin_orders`, admin Orders and Customers pages, new Overview, `OrderActions`.
+- Also: admin pages now show a loading skeleton and no longer raise Next.js "instant navigation" warnings (including the Phase 2 pages).
+- Outstanding: no live run against Supabase; the owner is not notified of new or flagged orders until Phase 8; no manual "mark as paid" for an order whose Paystack amount didn't match (cancel and refund it); unpaid orders still pile up in "Awaiting payment" until the Phase 9 clean-up.
 
 ---
 

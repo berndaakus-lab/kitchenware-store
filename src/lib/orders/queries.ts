@@ -16,6 +16,8 @@ export type OrderView = {
   zoneName: string;
   address: string;
   instructions: string | null;
+  /** Rider or courier and any delivery fee to pay, written by the owner when sending the order. */
+  dispatchDetails: string | null;
   subtotalMinor: number;
   deliveryFeeMinor: number;
   totalMinor: number;
@@ -36,7 +38,7 @@ export async function getOrderByToken(number: string, token: string): Promise<Or
     .from("orders")
     .select(
       `order_number, status, payment_status, needs_attention, customer_name, customer_phone, customer_email,
-       delivery_zone_name, delivery_address, delivery_instructions,
+       delivery_zone_name, delivery_address, delivery_instructions, dispatch_details,
        subtotal_minor, delivery_fee_minor, total_minor, created_at,
        items:order_items(product_name, unit_price_minor, quantity, line_total_minor, created_at)`,
     )
@@ -62,6 +64,7 @@ export async function getOrderByToken(number: string, token: string): Promise<Or
     zoneName: data.delivery_zone_name,
     address: data.delivery_address,
     instructions: data.delivery_instructions,
+    dispatchDetails: data.dispatch_details,
     subtotalMinor: data.subtotal_minor,
     deliveryFeeMinor: data.delivery_fee_minor,
     totalMinor: data.total_minor,

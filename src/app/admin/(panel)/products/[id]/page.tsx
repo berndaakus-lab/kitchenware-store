@@ -11,6 +11,9 @@ import { deleteProduct, saveProduct, setProductStatus } from "../actions";
 import { ImageManager } from "../image-manager";
 import { ProductForm } from "../product-form";
 
+// Signed-in, per-request page: it may wait for its data (loading.tsx covers the wait).
+export const instant = false;
+
 export const metadata = { title: "Edit product" };
 
 const NOTICES: Record<string, { kind: "success" | "error"; text: string }> = {

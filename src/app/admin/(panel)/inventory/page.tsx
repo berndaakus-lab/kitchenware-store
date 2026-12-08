@@ -4,6 +4,9 @@ import { Badge, PageHeader, buttonClass } from "@/components/ui";
 import { LOW_STOCK_THRESHOLD, stockLabel, type ProductRow } from "@/lib/admin/types";
 import { createClient } from "@/lib/supabase/server";
 
+// Signed-in, per-request page: it may wait for its data (loading.tsx covers the wait).
+export const instant = false;
+
 export const metadata = { title: "Inventory" };
 
 type Row = Pick<ProductRow, "id" | "name" | "sku" | "stock_quantity" | "track_inventory" | "status">;

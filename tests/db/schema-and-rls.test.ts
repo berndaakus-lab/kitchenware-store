@@ -226,20 +226,18 @@ describe("orders, payments and private tables", () => {
   });
 
   it("stops customers changing an order's status", async () => {
-    const res = await as(db, { userId: alice }, () =>
-      db.query(`update public.orders set status = 'delivered' where id = $1`, [aliceOrder]),
-    );
-    expect(res.affectedRows).toBe(0);
+    await expect(
+      as(db, { userId: alice }, () => db.query(`update public.orders set status = 'delivered' where id = $1`, [aliceOrder])),
+    ).rejects.toThrow(/permission denied/i);
     const row = await db.query<{ status: string }>(`select status from public.orders where id = $1`, [aliceOrder]);
     expect(row.rows[0].status).toBe("pending_payment");
   });
 
   it("records order history automatically, including who made the change", async () => {
+    // Payment is set by the server (see payments tests); the owner moves it on from there.
+    await db.query(`update public.orders set status = 'paid', payment_status = 'paid' where id = $1`, [bobOrder]);
     await as(db, { userId: admin }, () =>
-      db.query(`update public.orders set status = 'paid', payment_status = 'paid' where id = $1`, [bobOrder]),
-    );
-    await as(db, { userId: admin }, () =>
-      db.query(`update public.orders set status = 'dispatched' where id = $1`, [bobOrder]),
+      db.query(`select public.admin_set_order_status($1, 'dispatched')`, [bobOrder]),
     );
     const events = await db.query<{ from_status: string | null; to_status: string; actor_id: string | null }>(
       `select from_status, to_status, actor_id from public.order_events where order_id = $1 order by created_at, to_status`,

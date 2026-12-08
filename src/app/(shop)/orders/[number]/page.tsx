@@ -114,6 +114,13 @@ async function OrderView({ params, searchParams }: PageProps<"/orders/[number]">
         </section>
       ) : null}
 
+      {order.dispatchDetails && (order.status === "dispatched" || order.status === "delivered") ? (
+        <section className="mt-8 rounded-md bg-surface p-5" aria-labelledby="dispatch-heading">
+          <h2 id="dispatch-heading" className="text-heading">Your delivery</h2>
+          <p className="mt-2 max-w-[56ch] whitespace-pre-line">{order.dispatchDetails}</p>
+        </section>
+      ) : null}
+
       <section className="mt-10" aria-labelledby="items-heading">
         <h2 id="items-heading" className="text-heading">Items</h2>
         <ul className="mt-3 border-t border-line">

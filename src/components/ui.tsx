@@ -67,7 +67,7 @@ export function Notice({ kind, children }: { kind: "error" | "success" | "info";
         ? "border-enamel text-enamel"
         : "border-line-strong text-ink";
   return (
-    <p role={kind === "error" ? "alert" : "status"} className={`rounded-md border bg-surface px-4 py-3 text-sm ${tone}`}>
+    <p role={kind === "error" ? "alert" : "status"} className={`fade-up rounded-md border bg-surface px-4 py-3 text-sm ${tone}`}>
       {children}
     </p>
   );

@@ -7,6 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 import { CategoryForm } from "../category-form";
 import { deleteCategory, saveCategory } from "../actions";
 
+// Signed-in, per-request page: it may wait for its data (loading.tsx covers the wait).
+export const instant = false;
+
 export const metadata = { title: "Edit category" };
 
 export default async function EditCategoryPage({ params }: PageProps<"/admin/categories/[id]">) {
