@@ -185,12 +185,13 @@ describe("writes are admin only", () => {
 });
 
 describe("orders, payments and private tables", () => {
-  it("shows customers only their own orders and items", async () => {
-    const orders = await as(db, { userId: alice }, () => db.query(`select id from public.orders`));
-    expect(orders.rows.map((r) => (r as { id: string }).id)).toEqual([aliceOrder]);
-
-    const items = await as(db, { userId: bob }, () => db.query(`select id from public.order_items`));
-    expect(items.rows).toHaveLength(0);
+  it("gives customers no direct read of the order tables, which hold the owner's private notes", async () => {
+    for (const table of ["orders", "order_items", "order_events"]) {
+      const asCustomer = await as(db, { userId: alice }, () => db.query(`select * from public.${table}`));
+      expect(asCustomer.rows, table).toHaveLength(0);
+      const asAdmin = await as(db, { userId: admin }, () => db.query(`select * from public.${table}`));
+      expect(asAdmin.rows.length, table).toBeGreaterThan(0);
+    }
   });
 
   it("gives anonymous visitors no access to orders or private tables", async () => {

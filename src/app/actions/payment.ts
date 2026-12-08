@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { errorState } from "@/lib/admin/form-state";
 import { siteConfig } from "@/config/site";
 import { hasPublicSupabaseEnv } from "@/lib/env";
-import { hashToken, looksLikeOrderAccess } from "@/lib/orders/access";
+import { looksLikeOrderAccess, looksLikeOrderNumber } from "@/lib/orders/access";
+import { resolveAccessHash } from "@/lib/orders/resolve";
 import { applyTransaction, type PaymentOutcome } from "@/lib/payments/process";
 import type { PayFormState, VerifyResult } from "@/lib/payments/state";
 import { initializeTransaction, PaystackError, paystackSecret, verifyTransaction } from "@/lib/paystack/client";
@@ -27,25 +28,32 @@ function payerEmail(email: string | null, orderNumber: string): string {
   return `${orderNumber.toLowerCase()}@${host}`;
 }
 
+/** An empty token means the request comes from the account pages, where the session proves ownership. */
+const wellFormed = (number: string, token: string) =>
+  token ? looksLikeOrderAccess(number, token) : looksLikeOrderNumber(number);
+
 /**
- * "Pay now" on the order page. The browser sends only the order number and its secret token; the
- * amount always comes from the order in the database, never from the request.
+ * "Pay now" on the order page. The browser sends only the order number and, for a guest, its secret
+ * token; the amount always comes from the order in the database, never from the request.
  */
 export async function startPayment(_prev: PayFormState, formData: FormData): Promise<PayFormState> {
   const number = String(formData.get("number") ?? "");
   const token = String(formData.get("token") ?? "");
-  if (!looksLikeOrderAccess(number, token)) return errorState("We couldn't find that order.");
+  if (!wellFormed(number, token)) return errorState("We couldn't find that order.");
   if (!hasPublicSupabaseEnv() || !paystackSecret()) return errorState(UNAVAILABLE);
 
+  const orderPath = token ? `/orders/${number}?t=${token}` : `/account/orders/${number}`;
   // Letters, digits and dashes only: valid for Paystack and unguessable.
   const reference = `${number}-${randomBytes(6).toString("hex")}`;
 
   let authorizationUrl: string;
   try {
+    const hash = await resolveAccessHash(number, token);
+    if (!hash) return errorState("We couldn't find that order.");
     const db = createAdminClient();
     const { data, error } = await db.rpc("begin_payment", {
       p_order_number: number,
-      p_token_hash: hashToken(token),
+      p_token_hash: hash,
       p_reference: reference,
     });
     if (error) {
@@ -62,7 +70,7 @@ export async function startPayment(_prev: PayFormState, formData: FormData): Pro
       }
       if (error.message === "NOT_PAYABLE") {
         // Already paid, cancelled or being handled: the order page shows the real state.
-        redirect(`/orders/${number}?t=${token}`);
+        redirect(orderPath);
       }
       console.error("begin_payment failed", error.message);
       return errorState(GENERIC);
@@ -76,7 +84,7 @@ export async function startPayment(_prev: PayFormState, formData: FormData): Pro
         amountMinor: row.out_amount_minor,
         currency: row.out_currency,
         reference,
-        callbackUrl: `${siteConfig.url}/orders/${number}?t=${token}&payment=return`,
+        callbackUrl: `${siteConfig.url}${orderPath}${token ? "&" : "?"}payment=return`,
         metadata: { order_number: number },
       });
       authorizationUrl = init.authorizationUrl;
@@ -101,13 +109,15 @@ export async function startPayment(_prev: PayFormState, formData: FormData): Pro
  * Paystack directly what happened, so it works even if the webhook is late, and is safe to repeat.
  */
 export async function verifyPayment(number: string, token: string): Promise<VerifyResult> {
-  if (typeof number !== "string" || typeof token !== "string" || !looksLikeOrderAccess(number, token)) return "unavailable";
+  if (typeof number !== "string" || typeof token !== "string" || !wellFormed(number, token)) return "unavailable";
   if (!hasPublicSupabaseEnv() || !paystackSecret()) return "unavailable";
 
   try {
+    const hash = await resolveAccessHash(number, token);
+    if (!hash) return "unavailable";
     const { data, error } = await createAdminClient().rpc("unfinished_payment_references", {
       p_order_number: number,
-      p_token_hash: hashToken(token),
+      p_token_hash: hash,
     });
     if (error) throw new Error(error.message);
     const references = (data as string[] | null) ?? [];

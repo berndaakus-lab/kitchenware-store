@@ -4,13 +4,14 @@ import { createHash, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { errorState, formValues } from "@/lib/admin/form-state";
 import { siteConfig } from "@/config/site";
+import { getUserId } from "@/lib/account/auth";
 import type { OrderFormState } from "@/lib/checkout/state";
 import { describeOrderError, parseCheckout } from "@/lib/checkout/validation";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Guest checkout. The browser sends contact details, a delivery zone and product ids with
+ * Checkout, for guests and signed-in customers alike. The browser sends contact details, a delivery zone and product ids with
  * quantities. It never sends a price: create_order (database function, service role only)
  * looks up prices, works out the delivery fee and writes the order and its snapshots in one
  * transaction. The customer is then sent to a private order link; only a hash of its token is
@@ -37,6 +38,8 @@ export async function placeOrder(_prev: OrderFormState, formData: FormData): Pro
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const { data: order } = parsed;
+  // Taken from the verified session, never from the form. If it can't be read, check out as a guest.
+  const userId = await getUserId().catch(() => null);
 
   let number: string;
   try {
@@ -50,6 +53,7 @@ export async function placeOrder(_prev: OrderFormState, formData: FormData): Pro
       p_instructions: order.instructions,
       p_access_token_hash: tokenHash,
       p_currency: siteConfig.currency,
+      p_user_id: userId,
     });
 
     if (error) {

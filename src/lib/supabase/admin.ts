@@ -6,7 +6,8 @@ import { serverEnv } from "@/lib/env.server";
 /**
  * Service-role client. BYPASSES Row Level Security.
  *
- * Allowed uses: guest order creation, Paystack webhook and verification, notification sending.
+ * Allowed uses: order creation, reading one order for the person who proved they own it (secret link or
+ * verified session), Paystack webhook and verification, notification sending.
  * Never import this from a client component, and never pass its results to the browser without
  * choosing exactly which fields to return. Anything an admin does through the UI should use the
  * normal server client so RLS stays in force.

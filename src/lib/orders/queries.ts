@@ -1,7 +1,7 @@
 import "server-only";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { hashToken, looksLikeOrderAccess } from "./access";
+import { hashToken, looksLikeOrderAccess, looksLikeOrderNumber } from "./access";
 import type { OrderStatus } from "./status";
 
 export type OrderView = {
@@ -27,13 +27,21 @@ export type OrderView = {
 
 /**
  * Find an order from its number and secret token. The database stores only a hash of the token,
- * so both must match; the number alone reveals nothing. Uses the service role, so it returns
- * exactly the fields the order page shows and nothing else.
+ * so both must match; the number alone reveals nothing.
  */
 export async function getOrderByToken(number: string, token: string): Promise<OrderView | null> {
   if (!looksLikeOrderAccess(number, token) || !hasPublicSupabaseEnv()) return null;
-  const hash = hashToken(token);
+  return findOrder(number, "access_token_hash", hashToken(token));
+}
 
+/** An order belonging to a signed-in customer. Pass only an id taken from their verified session. */
+export async function getOwnOrder(number: string, userId: string): Promise<OrderView | null> {
+  if (!looksLikeOrderNumber(number) || !userId || !hasPublicSupabaseEnv()) return null;
+  return findOrder(number, "user_id", userId);
+}
+
+// Uses the service role, so it returns exactly the fields the order page shows and nothing else.
+async function findOrder(number: string, column: "access_token_hash" | "user_id", value: string): Promise<OrderView | null> {
   const { data, error } = await createAdminClient()
     .from("orders")
     .select(
@@ -43,7 +51,7 @@ export async function getOrderByToken(number: string, token: string): Promise<Or
        items:order_items(product_name, unit_price_minor, quantity, line_total_minor, created_at)`,
     )
     .eq("order_number", number)
-    .eq("access_token_hash", hash)
+    .eq(column, value)
     .maybeSingle();
 
   if (error) throw new Error(`order lookup failed: ${error.message}`);

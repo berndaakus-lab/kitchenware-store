@@ -7,8 +7,9 @@ export async function SiteHeader() {
   const categories = await getCategories();
   return (
     <header className="border-b border-line" style={{ viewTransitionName: "site-header" }}>
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 pt-3 sm:px-8 sm:pt-4">
-        <Link href="/" className="font-display text-heading leading-none">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-3 sm:gap-x-6 sm:px-8 sm:pt-4">
+        {/* On a phone the name gives way (and may wrap) so Account and Cart stay on its row. */}
+        <Link href="/" className="inline-flex min-h-11 min-w-0 flex-1 items-center font-display text-lg leading-tight sm:flex-none sm:text-heading sm:leading-none">
           {siteConfig.name}
         </Link>
 
@@ -38,7 +39,11 @@ export async function SiteHeader() {
           </button>
         </form>
 
-        <div className="ml-auto sm:ml-0">
+        <div className="flex shrink-0 items-center sm:gap-1">
+          {/* The same for everyone, so the header stays cached; /account sends visitors to sign in. */}
+          <Link href="/account" prefetch={false} className="btn-motion inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium hover:bg-surface sm:px-3">
+            Account
+          </Link>
           <CartLink />
         </div>
       </div>

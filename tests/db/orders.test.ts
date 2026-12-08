@@ -225,8 +225,8 @@ describe("who may create orders", () => {
       ),
     );
     const own = await as(db, { userId: user }, () =>
-      db.query(`select id from public.orders where id = $1`, [res.rows[0].out_id]),
+      db.query<{ order_number: string }>(`select order_number from public.my_orders()`),
     );
-    expect(own.rows).toHaveLength(1);
+    expect(own.rows.map((r) => r.order_number)).toEqual([res.rows[0].out_order_number]);
   });
 });

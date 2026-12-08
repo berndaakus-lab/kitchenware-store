@@ -29,7 +29,8 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   // The session now lives on this client, so this read runs as the user and is subject to RLS.
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
   if (profile?.role !== "admin") {
-    await supabase.auth.signOut();
+    // Only this session: a customer who tried the admin page stays signed in on their other devices.
+    await supabase.auth.signOut({ scope: "local" });
     return errorState("This account doesn't have admin access.", undefined, { email: parsed.data.email });
   }
 

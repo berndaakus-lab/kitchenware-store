@@ -1,0 +1,11 @@
+<!-- Supabase > Authentication > Emails > "Confirm signup". Subject: Confirm your email -->
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #22262a">
+  <p>Thanks for creating an account. Confirm your email address to finish:</p>
+  <p>
+    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
+       style="display: inline-block; background: #2f5d50; color: #ffffff; padding: 12px 20px; border-radius: 6px; text-decoration: none">
+      Confirm my email
+    </a>
+  </p>
+  <p>If you didn't create an account, you can ignore this message.</p>
+</div>

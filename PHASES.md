@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phases 0 to 5 done (approved). Phase 6 built and tested locally; waiting for review before Phase 7. Live checks (Supabase, Paystack test mode, Core Web Vitals on a deployed build) are still pending.
+**Overall:** Phases 0 to 6 done (approved). Phase 7 built and tested locally; waiting for review before Phase 8. Live checks (Supabase, Paystack test mode, Core Web Vitals on a deployed build) are still pending.
 
 ---
 
@@ -173,7 +173,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 6: Admin orders and customers
-**Status:** Built and tested locally (waiting for review).
+**Status:** Done (approved).
 
 **Decisions**
 - The owner can no longer edit orders directly in the database (that included totals and "paid"). Every change goes through two admin functions that check the role, allow only sensible moves and keep the history. "Paid" can only be set by a verified Paystack payment.
@@ -203,21 +203,31 @@ Progress tracker for the premium kitchenware e-commerce site.
 ---
 
 ## Phase 7: Customer accounts
-**Status:** Not started
+**Status:** Built and tested locally (waiting for review). Needs the Supabase Auth settings in docs/setup.md before it can run for real.
+
+**Decisions**
+- Guest orders are matched on the **confirmed email only** (changed from "email or phone"): phone numbers are never verified, so anyone could sign up with a stranger's number.
+- Customers can no longer read the order tables directly. Before this, a signed-in customer could have read the owner's private note and history notes on their own order.
+- Email links open a page with a button, so mail scanners that open links can't use them up.
+- The header "Account" link is the same for everyone, so storefront pages stay cached. The session is read only on account pages and in actions.
+- A signed-in owner of an order can view and pay it without the secret link.
 
 **Deliverables**
-- [ ] Sign-up with mandatory email confirmation
-- [ ] Login and password reset
-- [ ] Account page with order history
-- [ ] Guest-order claiming
-- [ ] Supabase redirect URLs and email templates
+- [x] Sign-up with mandatory email confirmation
+- [x] Login and password reset
+- [x] Account page with order history
+- [x] Guest-order claiming
+- [x] Supabase redirect URLs and email templates _(written; they still have to be applied in the Supabase dashboard)_
 
 **Acceptance criteria**
-- [ ] Unconfirmed accounts cannot sign in
-- [ ] Password reset works
-- [ ] Guest orders appear only when email or phone matches
+- [ ] Unconfirmed accounts cannot sign in _(Supabase enforces this with "Confirm email" on; the screens are checked with stand-in responses, not a real project)_
+- [ ] Password reset works _(code tested with stand-in responses; no real email has been sent)_
+- [x] Guest orders appear only when the confirmed email matches _(tested in the database)_
 
-**Summary:** _pending_
+**Summary**
+- Tests: 245 passing (22 new). Typecheck, lint and `next build` pass. Sign-in, sign-up, confirm, account and order pages checked at phone width with stand-in data.
+- New: migration `customer_accounts`, `supabase/templates/`, sign-in, sign-up, password and account pages. Checkout now links orders to the signed-in customer.
+- Outstanding: no live run against Supabase; checkout does not pre-fill a signed-in customer's details; no screen to edit name or phone or delete the account; Supabase's per-address sign-in limits may see all customers as one server (look at in Phase 9).
 
 ---
 

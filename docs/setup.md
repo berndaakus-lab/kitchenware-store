@@ -27,7 +27,7 @@ npx supabase db push
 
 Or paste each migration file into the Supabase SQL editor, in order. Run `seed.sql` on development projects only. It is safe to run as many times as you like: it resets the sample rows to their sample values and leaves any other rows alone.
 
-Migrations so far: `schema`, `functions_triggers`, `rls_and_grants`, `storage` (Phase 1), `adjust_stock` (Phase 2), `storefront_queries` (Phase 3), `create_order` (Phase 4), `payments` (Phase 5) and `admin_orders` (Phase 6). The storefront calls `catalogue_list` and `best_sellers` from `storefront_queries`, so `next build` fails with "Could not find the function public.catalogue_list" if it has not been applied to the database you build against. After applying it, wait a few seconds for Supabase to refresh its API schema (or run `notify pgrst, 'reload schema';` in the SQL editor).
+Migrations so far: `schema`, `functions_triggers`, `rls_and_grants`, `storage` (Phase 1), `adjust_stock` (Phase 2), `storefront_queries` (Phase 3), `create_order` (Phase 4), `payments` (Phase 5), `admin_orders` (Phase 6) and `customer_accounts` (Phase 7). The storefront calls `catalogue_list` and `best_sellers` from `storefront_queries`, so `next build` fails with "Could not find the function public.catalogue_list" if it has not been applied to the database you build against. After applying it, wait a few seconds for Supabase to refresh its API schema (or run `notify pgrst, 'reload schema';` in the SQL editor).
 
 Checkout (Phase 4) calls `create_order` with the service-role key, so `SUPABASE_SERVICE_ROLE_KEY` must be set on the server (Vercel: Production and Preview, never exposed to the browser). Without it, or without the migration, placing an order shows a calm "We couldn't place your order" message and nothing is created.
 
@@ -42,6 +42,17 @@ The store is set up for Ghana: `NEXT_PUBLIC_CURRENCY=GHS`, `NEXT_PUBLIC_LOCALE=e
 
 Orders are paid by exact total. A payment whose amount or currency differs, a second payment for an order already paid, and a payment for a cancelled order are all recorded and flagged on the order (`needs_attention`) instead of being applied. Stock is taken when payment is confirmed.
 
+## Customer accounts (Supabase Auth)
+
+Do all of this in the Supabase dashboard, on both the development and the production project.
+
+1. **Confirm email must be ON** (Authentication > Sign In / Providers > Email). This is a security setting, not a nicety: an account sees the guest orders placed with its email address, so an unconfirmed address would let anyone read a stranger's orders. The site refuses to create accounts if it detects this is off, but that cannot protect against sign-ups made straight against the Supabase API.
+2. Allow new users to sign up (same screen).
+3. Set the minimum password length to 8, and turn on "Secure password change". Turn on leaked-password protection if your plan has it.
+4. **URL configuration:** set **Site URL** to the address customers use (`http://localhost:3000` on the development project). Add `<site url>/login` and `<site url>/account/password` to the redirect URLs.
+5. **Email templates:** replace "Confirm signup" with `supabase/templates/confirm-signup.html` and "Reset password" with `supabase/templates/reset-password.html`. This is required: the default templates link to a different flow and password reset will not work with them.
+6. **Email sending:** Supabase's built-in sender only delivers to your project team's own addresses and is limited to a few messages an hour. Connect your own SMTP provider (Authentication > Emails > SMTP) before real customers sign up.
+
 ### Create the first admin
 
 Admins are not created through the website. Sign up normally, confirm the email, then in the SQL editor run:
@@ -54,10 +65,6 @@ where id = (select id from auth.users where email = 'owner@example.com');
 Roles are never read from user-editable metadata, and signed-in users cannot change their own role.
 
 Then sign in at `/admin/login`. Anyone who isn't signed in is redirected there; a signed-in non-admin gets a 403 page.
-
-### Turn off public sign-ups for now
-
-Until customer accounts are built (Phase 7), disable new sign-ups in Supabase (Authentication > Sign In / Providers > "Allow new users to sign up") so only the owner's account exists.
 
 ## Tests
 
