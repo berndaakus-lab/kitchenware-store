@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { idleState, type FormState } from "@/lib/admin/form-state";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice, Busy } from "@/components/ui";
 import type { DeliveryZoneRow } from "@/lib/admin/types";
 import { toMajorString } from "@/lib/money";
 
@@ -68,7 +68,7 @@ export function DeliveryForm({ action, zone }: { action: Action; zone?: Delivery
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {pending ? "Saving…" : zone ? "Save changes" : "Add delivery option"}
+          {pending ? <Busy>Saving…</Busy> : zone ? "Save changes" : "Add delivery option"}
         </button>
         <Link href="/admin/delivery" className={buttonClass("secondary")}>
           Cancel

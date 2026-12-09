@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/admin/avatar";
 import { PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { formatDateTime } from "@/lib/admin/format";
 import { formatMoney } from "@/lib/money";
@@ -67,12 +68,15 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
         <ul className="divide-y divide-line border-y border-line">
           {rows.map((c) => (
             <li key={c.phone}>
-              <Link href={`/admin/customers/${c.latest_order_id}`} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-4 hover:bg-surface sm:px-2">
-                <span className="font-medium">{c.name}</span>
-                <span className="text-right font-medium tabular-nums">{formatMoney(Number(c.spent_minor))}</span>
-                <span className="text-sm text-ink-muted tabular-nums">{c.phone}</span>
-                <span className="text-right text-sm text-ink-muted">
-                  {Number(c.order_count)} {Number(c.order_count) === 1 ? "order" : "orders"} · last {formatDateTime(c.last_order_at)}
+              <Link href={`/admin/customers/${c.latest_order_id}`} className="flex items-center gap-4 py-4 hover:bg-surface sm:px-2">
+                <Avatar name={c.name} />
+                <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+                  <span className="truncate font-medium">{c.name}</span>
+                  <span className="text-right font-medium tabular-nums">{formatMoney(Number(c.spent_minor))}</span>
+                  <span className="text-sm text-ink-muted tabular-nums">{c.phone}</span>
+                  <span className="text-right text-sm text-ink-muted">
+                    {Number(c.order_count)} {Number(c.order_count) === 1 ? "order" : "orders"} · last {formatDateTime(c.last_order_at)}
+                  </span>
                 </span>
               </Link>
             </li>

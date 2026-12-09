@@ -8,7 +8,7 @@ export function CopyLink() {
   return (
     <button
       type="button"
-      className="btn-motion inline-flex min-h-11 items-center rounded-md border border-line-strong px-4 text-sm font-medium hover:bg-surface"
+      className="btn-motion inline-flex min-h-11 items-center rounded-button border border-line-strong px-4 text-sm font-medium hover:bg-surface"
       onClick={async () => {
         try {
           const url = new URL(window.location.href);

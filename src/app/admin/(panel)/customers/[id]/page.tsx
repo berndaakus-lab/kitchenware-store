@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/admin/avatar";
 import { notFound } from "next/navigation";
 import { Badge, PageHeader, buttonClass } from "@/components/ui";
 import { formatDateTime, statusTone } from "@/lib/admin/format";
@@ -46,7 +47,7 @@ export default async function CustomerPage({ params }: PageProps<"/admin/custome
 
   return (
     <>
-      <PageHeader title={orders[0]?.customer_name ?? "Customer"}>
+      <PageHeader title={orders[0]?.customer_name ?? "Customer"} media={<Avatar name={orders[0]?.customer_name ?? "Customer"} size="xl" />}>
         <Link href="/admin/customers" className={buttonClass("ghost")}>
           All customers
         </Link>

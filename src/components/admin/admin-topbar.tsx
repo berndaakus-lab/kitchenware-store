@@ -13,7 +13,7 @@ export function AdminTopBar({ email, signOut }: { email: string | null; signOut:
   const initial = (email ?? "A").trim().charAt(0).toUpperCase();
 
   return (
-    <header className="border-t-4 border-enamel border-b border-line bg-paper">
+    <header className="scroll-shadow relative z-30 border-t-4 border-enamel border-b border-line bg-paper md:sticky md:top-0">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 pb-1 pt-3 sm:px-8">
         <Link href="/admin" aria-label={`${logo.alt}, admin home`} className="flex items-center gap-4">
           <Image src={logo.src} alt="" width={logo.width} height={logo.height} priority className="h-10 w-auto" />

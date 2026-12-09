@@ -39,7 +39,7 @@ export function CartDrawer() {
           <button
             type="button"
             onClick={closeCart}
-            className="btn-motion inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-paper"
+            className="btn-motion inline-flex min-h-11 items-center rounded-button px-3 text-sm font-medium hover:bg-paper"
           >
             Close
           </button>

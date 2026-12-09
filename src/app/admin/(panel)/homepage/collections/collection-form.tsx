@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { idleState, type FormState } from "@/lib/admin/form-state";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice, Busy } from "@/components/ui";
 import type { CollectionRow } from "@/lib/admin/types";
 import type { Destination } from "@/lib/homepage/destinations";
 import { SitePhotoField } from "../site-photo-field";
@@ -67,7 +67,7 @@ export function CollectionForm({ action, collection, options }: { action: Action
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {pending ? "Saving…" : collection ? "Save changes" : "Add collection"}
+          {pending ? <Busy>Saving…</Busy> : collection ? "Save changes" : "Add collection"}
         </button>
         <Link href="/admin/homepage" className={buttonClass("secondary")}>Cancel</Link>
       </div>

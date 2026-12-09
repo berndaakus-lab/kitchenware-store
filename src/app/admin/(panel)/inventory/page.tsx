@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Avatar } from "@/components/admin/avatar";
 import { StockAdjustForm } from "@/components/admin/stock-adjust-form";
 import { Badge, PageHeader, buttonClass } from "@/components/ui";
 import { LOW_STOCK_THRESHOLD, stockLabel, type ProductRow } from "@/lib/admin/types";
+import { publicImageUrl } from "@/lib/images";
 import { createClient } from "@/lib/supabase/server";
 
 // Signed-in, per-request page: it may wait for its data (loading.tsx covers the wait).
@@ -9,7 +11,9 @@ export const instant = false;
 
 export const metadata = { title: "Inventory" };
 
-type Row = Pick<ProductRow, "id" | "name" | "sku" | "stock_quantity" | "track_inventory" | "status">;
+type Row = Pick<ProductRow, "id" | "name" | "sku" | "stock_quantity" | "track_inventory" | "status"> & {
+  product_images: { storage_path: string; position: number }[];
+};
 
 export default async function InventoryPage({ searchParams }: PageProps<"/admin/inventory">) {
   const sp = await searchParams;
@@ -19,7 +23,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
   const supabase = await createClient();
   let query = supabase
     .from("products")
-    .select("id, name, sku, stock_quantity, track_inventory, status")
+    .select("id, name, sku, stock_quantity, track_inventory, status, product_images(storage_path, position)")
     .eq("track_inventory", true)
     .neq("status", "archived")
     .order("stock_quantity")
@@ -29,7 +33,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
   if (filter === "low") query = query.gt("stock_quantity", 0).lte("stock_quantity", LOW_STOCK_THRESHOLD);
 
   const { data } = await query;
-  const rows = (data ?? []) as Row[];
+  const rows = (data ?? []) as unknown as Row[];
 
   const tab = (value: string, label: string) => (
     <Link
@@ -58,14 +62,18 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
         <ul className="divide-y divide-line border-y border-line">
           {rows.map((p) => {
             const stock = stockLabel(p);
+            const cover = [...p.product_images].sort((a, b) => a.position - b.position)[0];
             return (
               <li key={p.id} className="py-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <Link href={`/admin/products/${p.id}`} className="font-medium underline decoration-line-strong underline-offset-4 hover:decoration-enamel">
-                      {p.name}
-                    </Link>
-                    {p.sku ? <span className="ml-2 text-sm text-ink-muted">{p.sku}</span> : null}
+                  <div className="flex items-center gap-3">
+                    <Avatar name={p.name} src={cover ? publicImageUrl(cover.storage_path) : null} />
+                    <div>
+                      <Link href={`/admin/products/${p.id}`} className="font-medium underline decoration-line-strong underline-offset-4 hover:decoration-enamel">
+                        {p.name}
+                      </Link>
+                      {p.sku ? <span className="ml-2 text-sm text-ink-muted">{p.sku}</span> : null}
+                    </div>
                   </div>
                   <Badge tone={stock.tone}>{stock.text}</Badge>
                 </div>

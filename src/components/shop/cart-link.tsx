@@ -18,7 +18,7 @@ export function CartLink() {
         e.preventDefault();
         openCart();
       }}
-      className="btn-motion inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium hover:bg-surface"
+      className="btn-motion inline-flex min-h-11 items-center gap-2 rounded-button px-3 text-sm font-medium hover:bg-surface"
     >
       Cart
       <span

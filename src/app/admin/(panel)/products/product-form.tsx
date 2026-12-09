@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { idleState, type FormState } from "@/lib/admin/form-state";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice, Busy } from "@/components/ui";
 import { specsToText } from "@/lib/admin/validation";
 import { toMajorString } from "@/lib/money";
 import type { Category, ProductRow } from "@/lib/admin/types";
@@ -142,7 +142,7 @@ export function ProductForm({
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {pending ? "Saving…" : product ? "Save changes" : "Add product"}
+          {pending ? <Busy>Saving…</Busy> : product ? "Save changes" : "Add product"}
         </button>
         <Link href="/admin/products" className={buttonClass("secondary")}>
           {product ? "Back to products" : "Cancel"}

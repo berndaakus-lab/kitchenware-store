@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { setCustomerMessages } from "@/app/admin/(panel)/orders/actions";
-import { buttonClass, Notice } from "@/components/ui";
+import { buttonClass, Notice, Busy } from "@/components/ui";
 import { idleState } from "@/lib/admin/form-state";
 
 export function MessagesToggle({ phone, stopped }: { phone: string; stopped: boolean }) {
@@ -15,7 +15,7 @@ export function MessagesToggle({ phone, stopped }: { phone: string; stopped: boo
       {state.status !== "idle" ? <Notice kind={state.status}>{state.message}</Notice> : null}
       {stopped ? <p className="text-sm">Messages to {phone} are stopped.</p> : null}
       <button type="submit" disabled={pending} className={buttonClass("secondary")}>
-        {pending ? "Saving…" : stopped ? "Turn messages back on" : "Stop messages to this number"}
+        {pending ? <Busy>Saving…</Busy> : stopped ? "Turn messages back on" : "Stop messages to this number"}
       </button>
     </form>
   );

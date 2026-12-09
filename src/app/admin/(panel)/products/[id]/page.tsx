@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Avatar } from "@/components/admin/avatar";
 import { DeleteDisclosure } from "@/components/admin/delete-disclosure";
 import { StockAdjustForm } from "@/components/admin/stock-adjust-form";
 import { Badge, Notice, PageHeader, buttonClass } from "@/components/ui";
@@ -56,7 +57,10 @@ export default async function EditProductPage({ params, searchParams }: PageProp
 
   return (
     <>
-      <PageHeader title={p.name}>
+      <PageHeader
+        title={p.name}
+        media={<Avatar name={p.name} src={imageRows[0] ? publicImageUrl(imageRows[0].storage_path) : null} size="xl" />}
+      >
         <Badge tone={p.status === "active" ? "good" : "neutral"}>{STATUS_LABEL[p.status]}</Badge>
         <Badge tone={stock.tone}>{stock.text}</Badge>
       </PageHeader>
