@@ -18,7 +18,7 @@ export default async function CategoriesPage() {
 
   return (
     <>
-      <PageHeader title="Categories">
+      <PageHeader title="Categories" description="Groups that organise your products in the shop menu.">
         <Link href="/admin/categories/new" className={buttonClass("primary")}>
           Add category
         </Link>

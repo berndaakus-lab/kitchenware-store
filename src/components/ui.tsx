@@ -86,11 +86,19 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "good
   );
 }
 
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+/**
+ * Title block at the top of every admin page: a brass tick, the title, an optional line of help, and
+ * the page's main actions on the right. Reusable: pass `description` for a one-line explanation.
+ */
+export function PageHeader({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-title">{title}</h1>
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-line pb-6">
+      <div className="min-w-0 max-w-prose">
+        <span aria-hidden="true" className="mb-3 block h-0.5 w-10 bg-brass" />
+        <h1 className="text-title">{title}</h1>
+        {description ? <p className="mt-2 text-ink-muted">{description}</p> : null}
+      </div>
       {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
-    </div>
+    </header>
   );
 }

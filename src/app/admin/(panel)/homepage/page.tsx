@@ -31,7 +31,7 @@ export default async function HomepageAdminPage({ searchParams }: PageProps<"/ad
 
   return (
     <>
-      <PageHeader title="Homepage">
+      <PageHeader title="Homepage" description="Change what visitors see first. Empty boxes use the standard wording.">
         <Link href="/" className={buttonClass("secondary")}>View homepage</Link>
       </PageHeader>
 

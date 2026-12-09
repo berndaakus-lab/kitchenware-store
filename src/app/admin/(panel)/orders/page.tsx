@@ -67,7 +67,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
 
   return (
     <>
-      <PageHeader title="Orders" />
+      <PageHeader title="Orders" description="Everything customers have ordered, newest first." />
 
       <form role="search" className="mb-4 flex gap-2">
         <label htmlFor="q" className="sr-only">

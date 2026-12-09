@@ -48,7 +48,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
 
   return (
     <>
-      <PageHeader title="Customers" />
+      <PageHeader title="Customers" description="People who have ordered from the shop." />
       <form role="search" className="mb-6 flex gap-2">
         <label htmlFor="q" className="sr-only">
           Search by name, phone or email
