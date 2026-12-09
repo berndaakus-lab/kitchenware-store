@@ -64,8 +64,11 @@ const section = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
 function SectionHeading({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
   return (
-    <Reveal className="mb-6 flex items-baseline justify-between gap-4">
-      <h2 className="text-title">{title}</h2>
+    <Reveal className="mb-8 flex items-end justify-between gap-4 border-b border-line pb-4">
+      <div>
+        <span aria-hidden="true" className="mb-3 block h-0.5 w-10 bg-brass" />
+        <h2 className="text-title">{title}</h2>
+      </div>
       {href ? (
         <Link href={href} className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-enamel underline underline-offset-4">
           {linkLabel ?? "See all"}
@@ -94,8 +97,12 @@ export default async function HomePage() {
     <PageTransition>
       <JsonLd data={siteJsonLd()} />
       {/* Hero: one large photograph, text left-aligned beside it. */}
-      <section className={`${section} grid items-center gap-8 pb-16 pt-10 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-14`}>
+      <div className="bg-gradient-to-b from-surface to-paper">
+      <section className={`${section} grid items-center gap-8 pb-12 pt-10 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-14`}>
         <div>
+          <p className="hero-in mb-5 inline-flex rounded-full bg-paper px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-enamel shadow-sm ring-1 ring-line" style={{ "--i": 0 } as React.CSSProperties}>
+            Cookware · Bakeware · Kitchen tools
+          </p>
           <h1 className="hero-in max-w-[14ch] text-display" style={{ "--i": 0 } as React.CSSProperties}>{content.headline ?? "Good tools make cooking easier."}</h1>
           <p className="hero-in mt-6 max-w-[46ch] text-lg text-ink-muted" style={{ "--i": 1 } as React.CSSProperties}>
             {content.subheadline ?? "Cookware, bakeware and kitchen tools chosen to last, delivered to your door."}
@@ -147,6 +154,24 @@ export default async function HomePage() {
           </Link>
         ) : null}
       </section>
+      <ul className={`${section} grid gap-3 pb-12 sm:grid-cols-3`} aria-label="Why shop here">
+        {[
+          { title: "Delivered to your door", text: "Choose your delivery option at checkout.", icon: "M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm10 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" },
+          { title: "Secure payment", text: "Paid on Paystack, never on our page.", icon: "M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6zM9 12l2 2 4-4" },
+          { title: "Follow your order", text: "A private link shows where it is.", icon: "M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11zm0-8.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" },
+        ].map((item) => (
+          <li key={item.title} className="flex items-start gap-4 rounded-2xl bg-paper p-4 shadow-sm ring-1 ring-line">
+            <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-enamel/10 text-enamel">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={item.icon} /></svg>
+            </span>
+            <span>
+              <span className="block font-semibold">{item.title}</span>
+              <span className="block text-sm text-ink-muted">{item.text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      </div>
 
       {empty ? (
         <section className={`${section} pb-8`}>
@@ -157,8 +182,11 @@ export default async function HomePage() {
       {featured.items.length > 0 ? (
         <section className={`${section} pb-20`} aria-labelledby="featured-heading">
           <Reveal>
-            <div className="mb-6 flex items-baseline justify-between gap-4">
-              <h2 id="featured-heading" className="text-title">Featured</h2>
+            <div className="mb-8 flex items-end justify-between gap-4 border-b border-line pb-4">
+              <div>
+                <span aria-hidden="true" className="mb-3 block h-0.5 w-10 bg-brass" />
+                <h2 id="featured-heading" className="text-title">Featured</h2>
+              </div>
               <Link href="/shop" className="inline-flex min-h-11 items-center text-sm font-medium text-enamel underline underline-offset-4">
                 See all
               </Link>
@@ -171,7 +199,10 @@ export default async function HomePage() {
       {collections.length > 0 ? (
         <section className={`${section} pb-20`} aria-labelledby="collections-heading">
           <Reveal>
-            <h2 id="collections-heading" className="mb-6 text-title">Shop by collection</h2>
+            <div className="mb-8 border-b border-line pb-4">
+              <span aria-hidden="true" className="mb-3 block h-0.5 w-10 bg-brass" />
+              <h2 id="collections-heading" className="text-title">Shop by collection</h2>
+            </div>
           </Reveal>
           <ul className="grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {collections.map((c, i) => (
@@ -202,23 +233,30 @@ export default async function HomePage() {
       ) : categories.length > 0 ? (
         <section className={`${section} pb-20`} aria-labelledby="categories-heading">
           <Reveal>
-            <h2 id="categories-heading" className="mb-2 text-title">Shop by category</h2>
+            <div className="mb-8 border-b border-line pb-4">
+              <span aria-hidden="true" className="mb-3 block h-0.5 w-10 bg-brass" />
+              <h2 id="categories-heading" className="text-title">Shop by category</h2>
+            </div>
           </Reveal>
-          <ul className="border-t border-line">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {categories.map((c, i) => (
-              <li key={c.id} className="border-b border-line">
+              <li key={c.id}>
                 <Reveal index={i}>
-                <Link href={`/categories/${c.slug}`} className="group flex min-h-16 items-baseline justify-between gap-6 py-4">
-                  <span>
-                    <span className="font-display text-heading group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
-                      {c.name}
+                  <Link
+                    href={`/categories/${c.slug}`}
+                    className="group flex h-full min-h-32 flex-col justify-between gap-4 rounded-3xl border border-line bg-paper p-6 shadow-sm transition-[transform,box-shadow] duration-[var(--dur-base)] ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-lg"
+                  >
+                    <span>
+                      <span className="font-display text-heading">{c.name}</span>
+                      {c.description ? <span className="mt-1 block text-sm text-ink-muted">{c.description}</span> : null}
                     </span>
-                    {c.description ? <span className="mt-0.5 block text-sm text-ink-muted">{c.description}</span> : null}
-                  </span>
-                  <span className="shrink-0 text-sm text-ink-muted tabular-nums">
-                    {c.productCount} {c.productCount === 1 ? "product" : "products"}
-                  </span>
-                </Link>
+                    <span className="flex items-center justify-between text-sm font-medium">
+                      <span className="rounded-full bg-surface px-3 py-1 text-ink-muted tabular-nums">
+                        {c.productCount} {c.productCount === 1 ? "product" : "products"}
+                      </span>
+                      <span aria-hidden="true" className="text-lg text-enamel transition-transform duration-[var(--dur-base)] group-hover:translate-x-1">→</span>
+                    </span>
+                  </Link>
                 </Reveal>
               </li>
             ))}
@@ -249,8 +287,8 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
-      <section className="bg-surface">
-        <Reveal className={`${section} py-14`}>
+      <section className={`${section} pb-4`}>
+        <Reveal className="rounded-3xl bg-surface px-6 py-12 sm:px-12">
           <h2 className="text-title">New arrivals and offers, by email</h2>
           <p className="mt-3 max-w-[50ch] text-ink-muted">
             A short note when something new comes in.

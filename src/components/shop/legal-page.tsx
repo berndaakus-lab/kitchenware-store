@@ -10,7 +10,7 @@ export function LegalPage({ href, title, children }: { href: string; title: stri
       <article className="max-w-[68ch] [&_h2]:mt-8 [&_h2]:text-heading [&_li]:mt-2 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
         <h1 className="text-title">{title}</h1>
         {!legalPublished && (
-          <p className="rounded-md border border-line bg-surface p-4 text-sm">
+          <p className="rounded-2xl border border-line bg-surface p-4 text-sm">
             Draft. Customers can’t see this page until it is switched on (see docs/launch.md).
           </p>
         )}

@@ -65,7 +65,7 @@ function ProductSkeleton() {
         <div>
           <div className="skeleton h-10 w-3/4 rounded-sm" />
           <div className="skeleton mt-4 h-6 w-1/4 rounded-sm" />
-          <div className="skeleton mt-8 h-11 w-2/3 rounded-md" />
+          <div className="skeleton mt-8 h-11 w-2/3 rounded-xl" />
         </div>
       </div>
     </div>

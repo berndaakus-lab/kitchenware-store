@@ -63,7 +63,7 @@ export function OrderDetails({
       </p>
 
       {awaitingPayment ? (
-        <section className="mt-8 rounded-md bg-surface p-5" aria-labelledby="payment-heading">
+        <section className="mt-8 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6" aria-labelledby="payment-heading">
           <h2 id="payment-heading" className="text-heading">Payment</h2>
           {underReview ? (
             <p className="mt-2 max-w-[56ch]" role="status">
@@ -108,7 +108,7 @@ export function OrderDetails({
       ) : null}
 
       {order.dispatchDetails && (order.status === "dispatched" || order.status === "delivered") ? (
-        <section className="mt-8 rounded-md bg-surface p-5" aria-labelledby="dispatch-heading">
+        <section className="mt-8 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6" aria-labelledby="dispatch-heading">
           <h2 id="dispatch-heading" className="text-heading">Your delivery</h2>
           <p className="mt-2 max-w-[56ch] whitespace-pre-line">{order.dispatchDetails}</p>
         </section>

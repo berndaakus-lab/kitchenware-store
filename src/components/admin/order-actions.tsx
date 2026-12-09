@@ -50,7 +50,7 @@ export function OrderActions({
         ))}
 
       {forward.includes("dispatched") ? (
-        <form action={action} className="flex flex-col gap-3 rounded-md bg-surface p-4">
+        <form action={action} className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="to" value="dispatched" />
           <Field label="Delivery details (optional)" name="dispatch_details" hint={DETAILS_HINT}>

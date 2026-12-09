@@ -17,7 +17,7 @@ export async function SiteFooter() {
   const hasContact = Object.values(contact).some(Boolean);
 
   return (
-    <footer className="mt-24 border-t border-line bg-surface">
+    <footer className="mt-24 border-t-4 border-brass/70 bg-surface">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-12 sm:grid-cols-2 sm:px-8 lg:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <Image

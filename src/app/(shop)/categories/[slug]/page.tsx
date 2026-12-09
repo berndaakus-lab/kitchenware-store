@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Listing, ListingFallback } from "@/components/shop/listing";
+import { PageBanner } from "@/components/shop/page-banner";
 import { PageTransition } from "@/components/shop/page-transition";
 import { JsonLd } from "@/components/seo/json-ld";
 import { siteConfig } from "@/config/site";
@@ -63,8 +64,7 @@ async function CategoryView({ params, searchParams }: PageProps<"/categories/[sl
           },
         ]}
       />
-      <h1 className="text-title">{category.name}</h1>
-      {category.description ? <p className="mt-2 mb-8 max-w-[56ch] text-ink-muted">{category.description}</p> : <div className="mb-8" />}
+      <PageBanner title={category.name} description={category.description} />
       <Suspense fallback={<ListingFallback />}>
         <Listing searchParams={searchParams} basePath={`/categories/${category.slug}`} fixedCategory={category.slug} />
       </Suspense>
