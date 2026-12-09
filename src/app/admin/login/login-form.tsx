@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { idleState } from "@/lib/admin/form-state";
 import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
 import { signIn } from "./actions";
@@ -8,6 +8,7 @@ import { signIn } from "./actions";
 export function LoginForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(signIn, idleState);
   const errors = state.errors ?? {};
+  const [show, setShow] = useState(false);
 
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
@@ -29,18 +30,29 @@ export function LoginForm({ next }: { next: string }) {
       </Field>
 
       <Field label="Password" name="password" error={errors.password}>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          className={inputClass}
-          {...describedBy("password", errors.password)}
-        />
+        <div className="relative">
+          <input
+            id="password"
+            name="password"
+            type={show ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            className={`${inputClass} pr-16`}
+            {...describedBy("password", errors.password)}
+          />
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            aria-pressed={show}
+            className="absolute inset-y-0 right-0 flex min-w-14 items-center justify-center px-3 text-sm font-medium text-enamel"
+          >
+            {show ? "Hide" : "Show"}
+            <span className="sr-only"> password</span>
+          </button>
+        </div>
       </Field>
 
-      <button type="submit" disabled={pending} className={buttonClass("primary")}>
+      <button type="submit" disabled={pending} className={buttonClass("primary", "w-full")}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
     </form>

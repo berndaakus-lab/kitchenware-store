@@ -69,7 +69,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
 
   return (
     <>
-      <PageHeader title="Products">
+      <PageHeader title="Products" description="Add products, set prices and manage photos.">
         <Link href="/admin/products/new" className={buttonClass("primary")}>
           Add product
         </Link>

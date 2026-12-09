@@ -43,7 +43,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
 
   return (
     <>
-      <PageHeader title="Inventory" />
+      <PageHeader title="Inventory" description="Stock levels, and a record of every change." />
       <nav aria-label="Stock filter" className="mb-6 flex flex-wrap gap-2">
         {tab("all", "All tracked products")}
         {tab("low", `Running low (${LOW_STOCK_THRESHOLD} or fewer)`)}

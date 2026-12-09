@@ -30,7 +30,7 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/admin/d
 
   return (
     <>
-      <PageHeader title="Delivery options">
+      <PageHeader title="Delivery options" description="The choices customers see at checkout.">
         <Link href="/admin/delivery/new" className={buttonClass("primary")}>
           Add delivery option
         </Link>
