@@ -13,14 +13,7 @@ Work through this in order. Nothing here has been done yet: it needs your accoun
 ## 1. Supabase (a new project, just for production)
 
 1. Apply every migration in `supabase/migrations/`, in order (`npx supabase link`, then `npx supabase db push`). **Do not run `seed.sql`.**
-2. Add your delivery options. There is no admin screen for these, so run this in the SQL editor with your own names (0 = nothing charged on the site):
-
-   ```sql
-   insert into public.delivery_zones (name, fee_minor, position) values
-     ('Accra delivery', 0, 1),
-     ('Other towns', 0, 2),
-     ('Pick up at the shop', 0, 3);
-   ```
+2. Add your delivery options after you first sign in as the owner: **Delivery > Add delivery option**, for example Accra delivery, Other towns and Pick up at the shop. Leave the fee at 0 while you quote and collect delivery separately. At least one option must be shown, or nobody can check out.
 
 3. Follow "Customer accounts" in [setup.md](setup.md). **Confirm email must be on**, with your Site URL, redirect URLs and both email templates.
 4. **Connect your own email sender (SMTP). This blocks launch:** Supabase's built-in sender allows only a couple of emails an hour, so customers could not confirm accounts or reset passwords.

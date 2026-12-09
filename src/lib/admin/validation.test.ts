@@ -3,6 +3,9 @@ import { slugify } from "@/lib/slug";
 import { isProductImagePath } from "@/lib/images";
 import {
   parseCategoryForm,
+  parseCollectionForm,
+  parseDeliveryZoneForm,
+  parseHomepageForm,
   parseMoneyInput,
   parseProductForm,
   parseSpecs,
@@ -138,5 +141,53 @@ describe("isProductImagePath", () => {
     expect(isProductImagePath(`products/${product}/${file}.webp`, "33333333-3333-4333-8333-333333333333")).toBe(false);
     expect(isProductImagePath(`products/${product}/../../etc/passwd`, product)).toBe(false);
     expect(isProductImagePath(`products/${product}/${file}.svg`, product)).toBe(false);
+  });
+});
+
+describe("parseDeliveryZoneForm", () => {
+  it("treats an empty fee as nothing charged on the site", () => {
+    const r = parseDeliveryZoneForm({ name: "Accra delivery", fee: "", freeOver: "", position: "1", isActive: "on" });
+    expect(r.ok && r.data).toEqual({ name: "Accra delivery", fee_minor: 0, free_over_minor: null, position: 1, is_active: true });
+  });
+  it("converts amounts to pesewas and respects the free-over amount", () => {
+    const r = parseDeliveryZoneForm({ name: "Nearby towns", fee: "35.50", freeOver: "500", position: "", isActive: "" });
+    expect(r.ok && r.data).toMatchObject({ fee_minor: 3550, free_over_minor: 50000, position: 0, is_active: false });
+  });
+  it("rejects bad names and amounts, and a free-over with no fee", () => {
+    expect(parseDeliveryZoneForm({ name: "A", fee: "0" }).ok).toBe(false);
+    expect(parseDeliveryZoneForm({ name: "Accra", fee: "abc" }).ok).toBe(false);
+    expect(parseDeliveryZoneForm({ name: "Accra", fee: "-5" }).ok).toBe(false);
+    const r = parseDeliveryZoneForm({ name: "Accra", fee: "0", freeOver: "100" });
+    expect(!r.ok && r.errors.freeOver).toBeTruthy();
+  });
+});
+
+describe("homepage forms", () => {
+  const photo = "site/22222222-2222-4222-8222-222222222222.webp";
+
+  it("accepts an empty homepage form: everything falls back to the standard wording", () => {
+    const r = parseHomepageForm({});
+    expect(r.ok && r.data).toEqual({
+      headline: null, subheadline: null, hero_image_path: null, hero_image_alt: null,
+      primary_label: null, primary_href: null, secondary_label: null, secondary_href: null,
+    });
+  });
+  it("needs a destination for a button and a description for a photo", () => {
+    const r = parseHomepageForm({ primaryLabel: "Shop", primaryHref: "https://evil.example", imagePath: photo, heroImageAlt: " " });
+    expect(!r.ok && Object.keys(r.errors).sort()).toEqual(["heroImageAlt", "primaryHref"]);
+  });
+  it("only accepts links inside the shop and photos this app uploaded", () => {
+    for (const bad of ["https://x.com", "//x.com", "shop", "/a b", "javascript:alert(1)"]) {
+      expect(parseCollectionForm({ title: "Cookware", href: bad }).ok).toBe(false);
+    }
+    expect(parseCollectionForm({ title: "Cookware", href: "/shop?sort=newest&stock=in" }).ok).toBe(true);
+    expect(parseCollectionForm({ title: "Cookware", href: "/shop", imagePath: "products/x/y.webp", imageAlt: "Pots" }).ok).toBe(false);
+  });
+  it("keeps a described photo and trims text", () => {
+    const r = parseCollectionForm({ title: "  Cookware ", description: "", href: "/categories/cookware", imagePath: photo, imageAlt: "Steel pots", position: "2", isActive: "on" });
+    expect(r.ok && r.data).toEqual({
+      title: "Cookware", description: null, image_path: photo, image_alt: "Steel pots",
+      href: "/categories/cookware", position: 2, is_active: true,
+    });
   });
 });
