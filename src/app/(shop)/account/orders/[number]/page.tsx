@@ -7,6 +7,7 @@ import { PageTransition } from "@/components/shop/page-transition";
 import { requireCustomer } from "@/lib/account/auth";
 import { looksLikeOrderNumber } from "@/lib/orders/access";
 import { getOwnOrder } from "@/lib/orders/queries";
+import { LoadingMark } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
 
@@ -21,6 +22,7 @@ export default function AccountOrderPage({ params, searchParams }: PageProps<"/a
       <Suspense
         fallback={
           <div className="mx-auto w-full max-w-3xl px-5 pb-8 pt-4 sm:px-8" aria-busy="true">
+            <LoadingMark compact label="Loading your order…" />
             <div className="skeleton h-10 w-1/2 rounded-sm" />
             <div className="skeleton mt-6 h-40 rounded-md" />
           </div>

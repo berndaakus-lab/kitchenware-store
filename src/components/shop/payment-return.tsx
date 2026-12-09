@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { verifyPayment } from "@/app/actions/payment";
 import { buttonClass } from "@/components/ui";
 import type { VerifyResult } from "@/lib/payments/state";
+import { Spinner } from "@/components/ui";
 
 // Paystack usually confirms within seconds. Wait up to about 20 seconds, then hand over to a manual check.
 const DELAYS_MS = [0, 2500, 5000, 8000, 12000, 18000];
@@ -50,7 +51,7 @@ export function PaymentReturn({ number, token, children }: { number: string; tok
       <div role="status" aria-live="polite" className="fade-up">
         <p className="font-medium">Confirming your payment…</p>
         <p className="mt-1 text-sm text-ink-muted">This usually takes a few seconds. Please keep this page open.</p>
-        <div className="skeleton mt-4 h-1.5 w-40 rounded-sm" aria-hidden="true" />
+        <div className="mt-4 flex items-center gap-3 text-sm text-ink-muted" aria-hidden="true"><Spinner size={28} /> Checking with Paystack…</div>
       </div>
     );
   }

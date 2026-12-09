@@ -163,10 +163,10 @@ export function Busy({ children }: { children: ReactNode }) {
 }
 
 /** A centred loading mark with a short line, for a page or panel that is waiting for data. */
-export function LoadingMark({ label = "Loading…" }: { label?: string }) {
+export function LoadingMark({ label = "Loading…", compact = false }: { label?: string; compact?: boolean }) {
   return (
-    <div role="status" className="flex flex-col items-center justify-center gap-3 py-10 text-ink-muted">
-      <Spinner size={40} />
+    <div role="status" className={`flex flex-col items-center justify-center gap-3 text-ink-muted ${compact ? "pb-6 pt-2" : "py-10"}`}>
+      <Spinner size={compact ? 32 : 40} />
       <span className="text-sm">{label}</span>
     </div>
   );

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/account";
 import { PageTransition } from "@/components/shop/page-transition";
-import { Badge, buttonClass, Notice } from "@/components/ui";
+import { Badge, buttonClass, Notice, LoadingMark } from "@/components/ui";
 import { requireCustomer } from "@/lib/account/auth";
 import { formatDateTime } from "@/lib/admin/format";
 import { formatMoney } from "@/lib/money";
@@ -30,7 +30,7 @@ export default function AccountPage({ searchParams }: PageProps<"/account">) {
     <PageTransition>
       <div className="mx-auto w-full max-w-3xl px-5 pb-8 pt-10 sm:px-8">
         <h1 className="text-title">Your account</h1>
-        <Suspense fallback={<div aria-busy="true" className="skeleton mt-8 h-48 rounded-md" />}>
+        <Suspense fallback={<div aria-busy="true" className="mt-8"><LoadingMark compact /><div className="skeleton h-48 rounded-md" /></div>}>
           <Body searchParams={searchParams} />
         </Suspense>
       </div>

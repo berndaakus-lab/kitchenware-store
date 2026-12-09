@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { PageTransition } from "@/components/shop/page-transition";
+import { LoadingMark } from "@/components/ui";
 
 /** One narrow column for the sign-in, sign-up and password pages. */
 export function AuthShell({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
@@ -15,5 +16,10 @@ export function AuthShell({ title, intro, children }: { title: string; intro?: s
 }
 
 export function FormSkeleton() {
-  return <div aria-busy="true" className="skeleton h-56 rounded-md" />;
+  return (
+    <div aria-busy="true">
+      <LoadingMark compact />
+      <div className="skeleton h-56 rounded-md" />
+    </div>
+  );
 }
