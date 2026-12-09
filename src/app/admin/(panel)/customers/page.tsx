@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/admin/avatar";
+import { EmptyState, cardClass } from "@/components/admin/admin-ui";
 import { PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { formatDateTime } from "@/lib/admin/format";
 import { formatMoney } from "@/lib/money";
@@ -50,25 +51,29 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
   return (
     <>
       <PageHeader title="Customers" description="People who have ordered from the shop." />
-      <form role="search" className="mb-6 flex gap-2">
+      <form role="search" className="mb-4 flex max-w-xl gap-2">
         <label htmlFor="q" className="sr-only">
           Search by name, phone or email
         </label>
-        <input id="q" name="q" type="search" defaultValue={q} placeholder="Name, phone or email" className={`${inputClass} max-w-xs`} />
+        <input id="q" name="q" type="search" defaultValue={q} placeholder="Name, phone or email" className={`${inputClass} flex-1`} />
         <button type="submit" className={buttonClass("secondary")}>
           Search
         </button>
       </form>
 
       {error ? (
-        <p className="text-pepper">Couldn’t load customers. Reload the page to try again.</p>
+        <p role="alert" className={`${cardClass} p-5 text-pepper`}>Couldn’t load customers. Reload the page to try again.</p>
       ) : rows.length === 0 ? (
-        <p className="max-w-prose text-ink-muted">{q ? "Nobody matched." : "Customers appear here once they place an order."}</p>
+        <div className={cardClass}>
+          <EmptyState title={q ? "Nobody matched" : "No customers yet"}>
+            {q ? "Try part of a name, a phone number or an email." : "Customers appear here once they place an order."}
+          </EmptyState>
+        </div>
       ) : (
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className={`${cardClass} divide-y divide-line`}>
           {rows.map((c) => (
             <li key={c.phone}>
-              <Link href={`/admin/customers/${c.latest_order_id}`} className="flex items-center gap-4 py-4 hover:bg-surface sm:px-2">
+              <Link href={`/admin/customers/${c.latest_order_id}`} className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface">
                 <Avatar name={c.name} />
                 <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto] gap-x-4 gap-y-1">
                   <span className="truncate font-medium">{c.name}</span>

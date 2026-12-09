@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Badge, Notice, PageHeader, buttonClass } from "@/components/ui";
+import { Chip, EmptyState, cardClass } from "@/components/admin/admin-ui";
+import { Notice, PageHeader, buttonClass } from "@/components/ui";
 import type { DeliveryZoneRow } from "@/lib/admin/types";
 import { formatMoney } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -50,28 +51,35 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/admin/d
       </div>
 
       {rows.length === 0 ? (
-        <p className="max-w-prose text-ink-muted">No delivery options yet. Add at least one, such as Accra delivery or Pick up at the shop.</p>
+        <div className={cardClass}>
+          <EmptyState
+            title="No delivery options yet"
+            action={<Link href="/admin/delivery/new" className={buttonClass("primary")}>Add delivery option</Link>}
+          >
+            Add at least one, such as Accra delivery or Pick up at the shop.
+          </EmptyState>
+        </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] border-y border-line text-left">
+        <div className={`${cardClass} overflow-x-auto`}>
+          <table className="w-full min-w-[36rem] text-left">
             <caption className="sr-only">Delivery options</caption>
             <thead>
-              <tr className="border-b border-line text-sm text-ink-muted">
-                <th scope="col" className="py-3 pr-4 font-medium">Name</th>
-                <th scope="col" className="py-3 pr-4 text-right font-medium">Fee on the site</th>
-                <th scope="col" className="py-3 pr-4 text-right font-medium">Free over</th>
-                <th scope="col" className="py-3 pr-4 font-medium">Shown at checkout</th>
-                <th scope="col" className="py-3 font-medium"><span className="sr-only">Actions</span></th>
+              <tr className="border-b border-line bg-surface/60 text-xs uppercase tracking-wider text-ink-muted">
+                <th scope="col" className="px-5 py-3 font-semibold">Name</th>
+                <th scope="col" className="px-5 py-3 text-right font-semibold">Fee on the site</th>
+                <th scope="col" className="px-5 py-3 text-right font-semibold">Free over</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Shown at checkout</th>
+                <th scope="col" className="px-5 py-3 font-semibold"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {rows.map((z) => (
-                <tr key={z.id}>
-                  <th scope="row" className="py-3 pr-4 font-medium">{z.name}</th>
-                  <td className="py-3 pr-4 text-right tabular-nums">{z.fee_minor === 0 ? "None" : formatMoney(z.fee_minor)}</td>
-                  <td className="py-3 pr-4 text-right tabular-nums">{z.free_over_minor ? formatMoney(z.free_over_minor) : "Not set"}</td>
-                  <td className="py-3 pr-4">{z.is_active ? <Badge tone="good">Yes</Badge> : <Badge>Hidden</Badge>}</td>
-                  <td className="py-3 text-right">
+                <tr key={z.id} className="transition-colors hover:bg-surface/50">
+                  <th scope="row" className="px-5 py-3 font-medium">{z.name}</th>
+                  <td className="px-5 py-3 text-right tabular-nums">{z.fee_minor === 0 ? "None" : formatMoney(z.fee_minor)}</td>
+                  <td className="px-5 py-3 text-right tabular-nums">{z.free_over_minor ? formatMoney(z.free_over_minor) : "Not set"}</td>
+                  <td className="px-5 py-3">{z.is_active ? <Chip tone="good">Yes</Chip> : <Chip tone="neutral">Hidden</Chip>}</td>
+                  <td className="px-5 py-3 text-right">
                     <Link href={`/admin/delivery/${z.id}`} className={buttonClass("secondary")}>
                       Edit<span className="sr-only"> {z.name}</span>
                     </Link>
