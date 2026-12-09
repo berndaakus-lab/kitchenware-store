@@ -82,7 +82,7 @@ export function ImageManager({
   }
 
   return (
-    <section aria-labelledby="photos-heading" className="max-w-2xl">
+    <section aria-labelledby="photos-heading" className="mt-5 max-w-2xl rounded-[1rem] border border-line bg-paper p-5 shadow-[0_1px_2px_rgb(14_29_56/0.04),0_4px_14px_rgb(14_29_56/0.04)] sm:p-6">
       <h2 id="photos-heading" className="text-heading">Photos</h2>
       <p className="mt-1 text-sm text-ink-muted">
         The first photo is the main one shown in the shop. Use JPEG, PNG, WebP or AVIF. Large photos are shrunk

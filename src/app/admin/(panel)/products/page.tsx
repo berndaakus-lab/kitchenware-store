@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/admin/avatar";
-import { Badge, Notice, PageHeader, buttonClass, inputClass } from "@/components/ui";
+import { Chip, EmptyState, cardClass } from "@/components/admin/admin-ui";
+import { Notice, PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { STATUS_LABEL, stockLabel, type Category, type ProductRow, type ProductStatus } from "@/lib/admin/types";
 import { publicImageUrl } from "@/lib/images";
 import { formatMoney } from "@/lib/money";
@@ -18,6 +19,16 @@ const NOTICES: Record<string, string> = {
   deleted: "Product deleted.",
 };
 
+// What the "Sort by" box can ask for. Anything else falls back to newest edits first.
+const SORTS = {
+  updated: { label: "Recently edited", column: "updated_at", ascending: false },
+  name: { label: "Name, A to Z", column: "name", ascending: true },
+  price_low: { label: "Price, low to high", column: "price_minor", ascending: true },
+  price_high: { label: "Price, high to low", column: "price_minor", ascending: false },
+  stock_low: { label: "Stock, lowest first", column: "stock_quantity", ascending: true },
+} as const;
+type SortKey = keyof typeof SORTS;
+
 type Row = ProductRow & { product_images: { storage_path: string; position: number }[] };
 
 function first(v: string | string[] | undefined): string {
@@ -29,6 +40,8 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
   const q = first(sp.q).trim().slice(0, 80);
   const status = first(sp.status);
   const categoryId = first(sp.category);
+  const sortRaw = first(sp.sort);
+  const sort: SortKey = Object.hasOwn(SORTS, sortRaw) ? (sortRaw as SortKey) : "updated";
   const page = Math.max(1, Number.parseInt(first(sp.page), 10) || 1);
   const notice = NOTICES[first(sp.notice)];
 
@@ -39,7 +52,8 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
       "id, category_id, slug, name, description, specs, sku, price_minor, compare_at_price_minor, stock_quantity, track_inventory, status, is_available, is_featured, published_at, updated_at, product_images(storage_path, position)",
       { count: "exact" },
     )
-    .order("updated_at", { ascending: false })
+    .order(SORTS[sort].column, { ascending: SORTS[sort].ascending })
+    .order("name")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
   if (status === "active" || status === "draft" || status === "archived") query = query.eq("status", status);
@@ -63,6 +77,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
     if (q) params.set("q", q);
     if (status) params.set("status", status);
     if (categoryId) params.set("category", categoryId);
+    if (sort !== "updated") params.set("sort", sort);
     if (p > 1) params.set("page", String(p));
     const s = params.toString();
     return s ? `/admin/products?${s}` : "/admin/products";
@@ -78,7 +93,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
 
       {notice ? <div className="mb-6"><Notice kind="success">{notice}</Notice></div> : null}
 
-      <form className="mb-6 flex flex-wrap items-end gap-3" role="search">
+      <form className={`${cardClass} mb-5 flex flex-wrap items-end gap-3 p-4`} role="search">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="q" className="text-sm font-medium">Search by name</label>
           <input id="q" name="q" defaultValue={q} className={`${inputClass} w-56`} />
@@ -101,29 +116,48 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
             ))}
           </select>
         </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="sort" className="text-sm font-medium">Sort by</label>
+          <select id="sort" name="sort" defaultValue={sort} className={`${inputClass} w-48`}>
+            {(Object.keys(SORTS) as SortKey[]).map((k) => (
+              <option key={k} value={k}>{SORTS[k].label}</option>
+            ))}
+          </select>
+        </div>
         <button type="submit" className={buttonClass("secondary")}>Apply</button>
-        {q || status || categoryId ? (
+        {q || status || categoryId || sort !== "updated" ? (
           <Link href="/admin/products" className={buttonClass("ghost")}>Clear</Link>
         ) : null}
       </form>
 
       {rows.length === 0 ? (
-        <p className="max-w-prose text-ink-muted">
-          {q || status || categoryId
-            ? "No products match these filters."
-            : "No products yet. Add your first product to start building the shop."}
-        </p>
+        <div className={cardClass}>
+          <EmptyState
+            title={q || status || categoryId ? "No products match these filters" : "No products yet"}
+            action={
+              q || status || categoryId ? (
+                <Link href="/admin/products" className={buttonClass("secondary")}>Clear filters</Link>
+              ) : (
+                <Link href="/admin/products/new" className={buttonClass("primary")}>Add your first product</Link>
+              )
+            }
+          >
+            {q || status || categoryId
+              ? "Try a different name, status or category."
+              : "Add your first product to start building the shop."}
+          </EmptyState>
+        </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[48rem] border-y border-line text-left">
+        <div className={`${cardClass} overflow-x-auto`}>
+          <table className="w-full min-w-[48rem] text-left">
             <caption className="sr-only">Products</caption>
             <thead>
-              <tr className="border-b border-line text-sm text-ink-muted">
-                <th scope="col" className="py-3 pr-4 font-medium">Product</th>
-                <th scope="col" className="py-3 pr-4 font-medium">Price</th>
-                <th scope="col" className="py-3 pr-4 font-medium">Stock</th>
-                <th scope="col" className="py-3 pr-4 font-medium">Status</th>
-                <th scope="col" className="py-3 font-medium">Quick settings</th>
+              <tr className="border-b border-line bg-surface/60 text-xs uppercase tracking-wider text-ink-muted">
+                <th scope="col" className="px-5 py-3 font-semibold">Product</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Price</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Stock</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Status</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Quick settings</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -131,8 +165,8 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                 const cover = [...p.product_images].sort((a, b) => a.position - b.position)[0];
                 const stock = stockLabel(p);
                 return (
-                  <tr key={p.id} className="align-middle">
-                    <th scope="row" className="py-3 pr-4 font-normal">
+                  <tr key={p.id} className="align-middle transition-colors hover:bg-surface/50">
+                    <th scope="row" className="px-5 py-3 font-normal">
                       <div className="flex items-center gap-3">
                         <Avatar name={p.name} src={cover ? publicImageUrl(cover.storage_path) : null} size="lg" />
                         <span>
@@ -146,18 +180,18 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                         </span>
                       </div>
                     </th>
-                    <td className="py-3 pr-4 tabular-nums">
+                    <td className="px-5 py-3 tabular-nums">
                       {formatMoney(p.price_minor)}
                       {p.compare_at_price_minor ? (
                         <span className="block text-sm text-ink-muted line-through">{formatMoney(p.compare_at_price_minor)}</span>
                       ) : null}
                     </td>
-                    <td className="py-3 pr-4"><Badge tone={stock.tone}>{stock.text}</Badge></td>
-                    <td className="py-3 pr-4">
-                      <Badge tone={p.status === "active" ? "good" : "neutral"}>{STATUS_LABEL[p.status as ProductStatus]}</Badge>
-                      {!p.is_available ? <span className="mt-1 block"><Badge tone="warn">Paused</Badge></span> : null}
+                    <td className="px-5 py-3"><Chip tone={stock.tone}>{stock.text}</Chip></td>
+                    <td className="px-5 py-3">
+                      <Chip tone={p.status === "active" ? "good" : "neutral"}>{STATUS_LABEL[p.status as ProductStatus]}</Chip>
+                      {!p.is_available ? <span className="mt-1 block"><Chip tone="warn">Paused</Chip></span> : null}
                     </td>
-                    <td className="py-3">
+                    <td className="px-5 py-3">
                       <div className="flex flex-wrap gap-2">
                         <form action={toggleProductFlag}>
                           <input type="hidden" name="id" value={p.id} />

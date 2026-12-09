@@ -27,7 +27,7 @@ export function ProductForm({
   const checked = (key: string, fallback: boolean) => (v ? v[key] === "on" : fallback);
 
   return (
-    <form action={formAction} className="flex max-w-2xl flex-col gap-6" noValidate>
+    <form action={formAction} className="flex max-w-2xl flex-col gap-6 rounded-[1rem] border border-line bg-paper p-5 shadow-[0_1px_2px_rgb(14_29_56/0.04),0_4px_14px_rgb(14_29_56/0.04)] sm:p-6" noValidate>
       {state.status === "error" && state.message ? <Notice kind="error">{state.message}</Notice> : null}
       {state.status === "success" && state.message ? <Notice kind="success">{state.message}</Notice> : null}
 
