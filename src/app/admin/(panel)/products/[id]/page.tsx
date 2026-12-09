@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/admin/avatar";
+import { Chip } from "@/components/admin/admin-ui";
 import { DeleteDisclosure } from "@/components/admin/delete-disclosure";
 import { StockAdjustForm } from "@/components/admin/stock-adjust-form";
-import { Badge, Notice, PageHeader, buttonClass } from "@/components/ui";
+import { Notice, PageHeader, buttonClass } from "@/components/ui";
 import { siteConfig } from "@/config/site";
 import { STATUS_LABEL, stockLabel, type Category, type ProductImageRow, type ProductRow } from "@/lib/admin/types";
 import { uuidSchema } from "@/lib/admin/validation";
@@ -61,8 +62,8 @@ export default async function EditProductPage({ params, searchParams }: PageProp
         title={p.name}
         media={<Avatar name={p.name} src={imageRows[0] ? publicImageUrl(imageRows[0].storage_path) : null} size="xl" />}
       >
-        <Badge tone={p.status === "active" ? "good" : "neutral"}>{STATUS_LABEL[p.status]}</Badge>
-        <Badge tone={stock.tone}>{stock.text}</Badge>
+        <Chip tone={p.status === "active" ? "good" : "neutral"}>{STATUS_LABEL[p.status]}</Chip>
+        <Chip tone={stock.tone}>{stock.text}</Chip>
       </PageHeader>
 
       {notice ? <div className="mb-6 max-w-2xl"><Notice kind={notice.kind}>{notice.text}</Notice></div> : null}
@@ -74,16 +75,14 @@ export default async function EditProductPage({ params, searchParams }: PageProp
         currency={siteConfig.currency}
       />
 
-      <hr className="my-10 max-w-2xl border-0 border-t border-line" />
-      <ImageManager
+            <ImageManager
         productId={p.id}
         productName={p.name}
         maxImages={MAX_IMAGES_PER_PRODUCT}
         images={imageRows.map((i) => ({ id: i.id, url: publicImageUrl(i.storage_path), alt: i.alt ?? "" }))}
       />
 
-      <hr className="my-10 max-w-2xl border-0 border-t border-line" />
-      <section aria-labelledby="stock-heading" className="max-w-2xl">
+            <section aria-labelledby="stock-heading" className="mt-5 max-w-2xl rounded-[1rem] border border-line bg-paper p-5 shadow-[0_1px_2px_rgb(14_29_56/0.04),0_4px_14px_rgb(14_29_56/0.04)] sm:p-6">
         <h2 id="stock-heading" className="text-heading">Stock</h2>
         {p.track_inventory ? (
           <>
@@ -94,7 +93,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
             {(movements ?? []).length > 0 ? (
               <>
                 <h3 className="mt-8 text-sm font-medium">Recent changes</h3>
-                <ul className="mt-2 divide-y divide-line border-y border-line text-sm">
+                <ul className="mt-2 divide-y divide-line border-t border-line text-sm">
                   {(movements ?? []).map((m) => (
                     <li key={m.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
                       <span>
@@ -116,8 +115,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
         )}
       </section>
 
-      <hr className="my-10 max-w-2xl border-0 border-t border-line" />
-      <section aria-labelledby="remove-heading" className="flex max-w-2xl flex-col gap-4">
+            <section aria-labelledby="remove-heading" className="mt-5 flex max-w-2xl flex-col gap-4 rounded-[1rem] border border-line bg-paper p-5 shadow-[0_1px_2px_rgb(14_29_56/0.04),0_4px_14px_rgb(14_29_56/0.04)] sm:p-6">
         <h2 id="remove-heading" className="text-heading">Remove from the shop</h2>
         {p.status === "archived" ? (
           <form action={setProductStatus}>
