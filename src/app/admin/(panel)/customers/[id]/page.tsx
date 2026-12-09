@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Avatar } from "@/components/admin/avatar";
 import { notFound } from "next/navigation";
-import { Badge, PageHeader, buttonClass } from "@/components/ui";
+import { Chip, Panel } from "@/components/admin/admin-ui";
+import { PageHeader, buttonClass } from "@/components/ui";
 import { formatDateTime, statusTone } from "@/lib/admin/format";
 import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/orders/status";
@@ -48,34 +49,43 @@ export default async function CustomerPage({ params }: PageProps<"/admin/custome
   return (
     <>
       <PageHeader title={orders[0]?.customer_name ?? "Customer"} media={<Avatar name={orders[0]?.customer_name ?? "Customer"} size="xl" />}>
-        <Link href="/admin/customers" className={buttonClass("ghost")}>
+        <Link href="/admin/customers" className={buttonClass("secondary")}>
           All customers
         </Link>
       </PageHeader>
-      <p className="text-sm tabular-nums">{ref.customer_phone}</p>
-      {email ? <p className="break-all text-sm">{email}</p> : null}
-      <div className="mt-3 flex gap-2">
-        <a href={`tel:${ref.customer_phone}`} className={buttonClass("secondary")}>Call</a>
-        <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>WhatsApp</a>
-      </div>
 
-      <h2 className="mt-8 text-heading">Orders</h2>
-      <ul className="mt-3 divide-y divide-line border-y border-line">
-        {orders.map((o) => (
-          <li key={o.id}>
-            <Link href={`/admin/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-3 py-4 hover:bg-surface sm:px-2">
-              <span>
-                <span className="font-medium tabular-nums">{o.order_number}</span>
-                <span className="block text-sm text-ink-muted">{formatDateTime(o.created_at)}</span>
-              </span>
-              <span className="flex items-center gap-3">
-                <Badge tone={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Badge>
-                <span className="font-medium tabular-nums">{formatMoney(o.total_minor)}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="grid gap-5">
+        <Panel id="contact" title="Contact">
+          <p className="text-sm tabular-nums">{ref.customer_phone}</p>
+          {email ? <p className="break-all text-sm">{email}</p> : null}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={`tel:${ref.customer_phone}`} className={buttonClass("secondary")}>Call</a>
+            <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>WhatsApp</a>
+          </div>
+        </Panel>
+
+        <Panel id="orders" title="Orders" sub={`${orders.length} ${orders.length === 1 ? "order" : "orders"}`}>
+          <ul className="-mx-2 divide-y divide-line">
+            {orders.map((o) => (
+              <li key={o.id}>
+                <Link
+                  href={`/admin/orders/${o.id}`}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface"
+                >
+                  <span>
+                    <span className="font-medium tabular-nums">{o.order_number}</span>
+                    <span className="block text-sm text-ink-muted">{formatDateTime(o.created_at)}</span>
+                  </span>
+                  <span className="flex items-center gap-3">
+                    <Chip tone={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Chip>
+                    <span className="font-semibold tabular-nums">{formatMoney(o.total_minor)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
     </>
   );
 }
