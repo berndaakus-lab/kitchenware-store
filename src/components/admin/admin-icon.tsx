@@ -82,6 +82,27 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   x: <path d="M6 6l12 12M18 6 6 18" />,
+  trend: (
+    <>
+      <path d="M3.5 17 9 11.5l4 4 7.5-8" />
+      <path d="M15 7.5h5.5V13" />
+    </>
+  ),
+  card: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M3 10h18M7 15h4" />
+    </>
+  ),
+  stock: <path d="M3 20h18M5 20V10h4v10M10 20V4h4v16M15 20v-7h4v7" />,
+  alert: (
+    <>
+      <path d="M12 3.5 2.5 20h19z" />
+      <path d="M12 10v4.5M12 17.5v.01" />
+    </>
+  ),
+  right: <path d="m9 6 6 6-6 6" />,
+  plus: <path d="M12 5v14M5 12h14" />,
 };
 
 /** A small line icon. Decoration only: the text next to it carries the meaning, so it is hidden from screen readers. */

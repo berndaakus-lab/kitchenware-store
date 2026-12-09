@@ -316,6 +316,19 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 
+/* Admin bars (Overview): a bar grows from the left once when the page loads. Transform only; still under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .bar-grow {
+    transform-origin: left center;
+    animation: bar-grow 700ms var(--ease-out) both;
+  }
+  @keyframes bar-grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+
 /* Focus rings on the navy sidebar and drawer are brass (enamel would vanish on navy). */
 .on-navy :focus-visible,
 .drawer-left :focus-visible {
