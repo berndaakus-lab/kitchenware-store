@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { idleState } from "@/lib/admin/form-state";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice, Busy } from "@/components/ui";
 import { signIn } from "./actions";
 
 export function LoginForm({ next }: { next: string }) {
@@ -53,7 +53,7 @@ export function LoginForm({ next }: { next: string }) {
       </Field>
 
       <button type="submit" disabled={pending} className={buttonClass("primary", "w-full")}>
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? <Busy>Signing in…</Busy> : "Sign in"}
       </button>
     </form>
   );

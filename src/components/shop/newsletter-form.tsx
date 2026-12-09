@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { subscribeNewsletter } from "@/app/actions/newsletter";
 import { idleState } from "@/lib/admin/form-state";
 import { SuccessMark } from "./success-mark";
+import { Busy } from "@/components/ui";
 
 export function NewsletterForm() {
   const [state, action, pending] = useActionState(subscribeNewsletter, idleState);
@@ -34,14 +35,14 @@ export function NewsletterForm() {
           defaultValue={state.values?.email}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "newsletter-error" : undefined}
-          className="min-h-11 w-full rounded-md border border-line-strong bg-paper px-3 text-base"
+          className="min-h-11 w-full rounded-button border border-line-strong bg-paper px-3 text-base"
         />
         <button
           type="submit"
           disabled={pending}
-          className="btn-motion min-h-11 shrink-0 rounded-md bg-enamel px-4 text-sm font-medium text-on-enamel hover:bg-enamel-strong disabled:opacity-60"
+          className="btn-motion min-h-11 shrink-0 btn-face-primary rounded-button bg-enamel px-4 text-sm font-semibold text-on-enamel hover:bg-enamel-strong disabled:opacity-60"
         >
-          {pending ? "Joining" : "Join the list"}
+          {pending ? <Busy>Joining</Busy> : "Join the list"}
         </button>
       </div>
       {/* Honeypot: hidden from people and assistive tech, bots tend to fill it. */}

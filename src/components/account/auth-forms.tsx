@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { confirmEmailLink, requestPasswordReset, resendConfirmation, signIn, signUp, updatePassword } from "@/app/actions/account";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice, Busy } from "@/components/ui";
 import { idleAccountState, type AccountState } from "@/lib/account/state";
 
 const linkClass = "inline-flex min-h-11 items-center underline underline-offset-4";
@@ -57,7 +57,7 @@ export function SignInForm({ next }: { next: string }) {
         <EmailField state={state} />
         <PasswordField label="Password" error={state.errors?.password} />
         <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {pending ? "Signing in…" : "Sign in"}
+          {pending ? <Busy>Signing in…</Busy> : "Sign in"}
         </button>
       </form>
 
@@ -102,7 +102,7 @@ export function SignUpForm() {
         <EmailField state={state} />
         <PasswordField label="Password" isNew error={errors.password} />
         <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {pending ? "Creating your account…" : "Create account"}
+          {pending ? <Busy>Creating your account…</Busy> : "Create account"}
         </button>
       </form>
       <p className="mt-6 border-t border-line pt-4 text-ink-muted">
@@ -127,7 +127,7 @@ export function ForgotPasswordForm() {
           <Message state={state} />
           <EmailField state={state} />
           <button type="submit" disabled={pending} className={buttonClass("primary")}>
-            {pending ? "Sending…" : "Send reset link"}
+            {pending ? <Busy>Sending…</Busy> : "Send reset link"}
           </button>
         </form>
       )}
@@ -155,7 +155,7 @@ export function ConfirmLinkForm({ tokenHash, type }: { tokenHash: string; type: 
         </Link>
       ) : (
         <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {pending ? "One moment…" : recovery ? "Choose a new password" : "Confirm my email"}
+          {pending ? <Busy>One moment…</Busy> : recovery ? "Choose a new password" : "Confirm my email"}
         </button>
       )}
     </form>
@@ -170,7 +170,7 @@ export function NewPasswordForm() {
       <Message state={state} />
       <PasswordField label="New password" isNew error={state.errors?.password} />
       <button type="submit" disabled={pending} className={buttonClass("primary")}>
-        {pending ? "Saving…" : "Save new password"}
+        {pending ? <Busy>Saving…</Busy> : "Save new password"}
       </button>
     </form>
   );

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { idleState, type FormState } from "@/lib/admin/form-state";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice, Busy } from "@/components/ui";
 import type { Category } from "@/lib/admin/types";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -61,7 +61,7 @@ export function CategoryForm({ action, category }: { action: Action; category?: 
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {pending ? "Saving…" : category ? "Save changes" : "Add category"}
+          {pending ? <Busy>Saving…</Busy> : category ? "Save changes" : "Add category"}
         </button>
         <Link href="/admin/categories" className={buttonClass("secondary")}>
           Cancel

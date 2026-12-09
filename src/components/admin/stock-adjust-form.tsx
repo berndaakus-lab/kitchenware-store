@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { adjustStock } from "@/app/admin/(panel)/inventory/actions";
 import { idleState } from "@/lib/admin/form-state";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice, Busy } from "@/components/ui";
 
 export function StockAdjustForm({ productId, idPrefix }: { productId: string; idPrefix: string }) {
   const [state, action, pending] = useActionState(adjustStock, idleState);
@@ -44,7 +44,7 @@ export function StockAdjustForm({ productId, idPrefix }: { productId: string; id
 
       <div>
         <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {pending ? "Updating…" : "Update stock"}
+          {pending ? <Busy>Updating…</Busy> : "Update stock"}
         </button>
       </div>
     </form>

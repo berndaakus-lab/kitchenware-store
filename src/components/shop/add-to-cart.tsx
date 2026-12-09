@@ -79,7 +79,7 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
           <label htmlFor="quantity" className="mb-1.5 block text-sm font-medium">
             Quantity
           </label>
-          <div className="inline-flex items-center overflow-hidden rounded-md border border-line-strong">
+          <div className="inline-flex items-center overflow-hidden rounded-button border border-line-strong">
             <button type="button" aria-label="Decrease quantity" className={stepper} disabled={remaining === 0 || q <= 1} onClick={() => setQuantity(q - 1)}>
               <span aria-hidden="true">−</span>
             </button>
@@ -104,7 +104,7 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
           type="button"
           onClick={add}
           disabled={remaining === 0}
-          className="btn-motion inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-enamel px-6 text-base font-medium text-on-enamel hover:bg-enamel-strong disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-40 sm:flex-none"
+          className="btn-motion inline-flex min-h-11 flex-1 items-center justify-center btn-face-primary rounded-button bg-enamel px-6 text-base font-semibold text-on-enamel hover:bg-enamel-strong disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-40 sm:flex-none"
         >
           <span key={justAdded ? "added" : "add"} className={justAdded ? "fade-up" : undefined}>
             {justAdded ? "Added" : "Add to cart"}
@@ -142,7 +142,7 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
             tabIndex={barVisible ? 0 : -1}
             onClick={add}
             disabled={remaining === 0}
-            className="btn-motion min-h-11 shrink-0 rounded-md bg-enamel px-5 text-base font-medium text-on-enamel hover:bg-enamel-strong disabled:opacity-50"
+            className="btn-motion min-h-11 shrink-0 btn-face-primary rounded-button bg-enamel px-5 text-base font-semibold text-on-enamel hover:bg-enamel-strong disabled:opacity-50"
           >
             {justAdded ? "Added" : "Add to cart"}
           </button>

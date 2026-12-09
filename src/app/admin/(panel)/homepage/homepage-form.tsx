@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { idleState, type FormState } from "@/lib/admin/form-state";
-import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
+import { buttonClass, describedBy, Field, inputClass, Notice, Busy } from "@/components/ui";
 import type { HomepageRow } from "@/lib/admin/types";
 import type { Destination } from "@/lib/homepage/destinations";
 import { SitePhotoField } from "./site-photo-field";
@@ -76,7 +76,7 @@ export function HomepageForm({
 
       <div>
         <button type="submit" disabled={pending} className={buttonClass("primary")}>
-          {pending ? "Saving…" : "Save homepage"}
+          {pending ? <Busy>Saving…</Busy> : "Save homepage"}
         </button>
       </div>
     </form>

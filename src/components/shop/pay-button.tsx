@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { startPayment } from "@/app/actions/payment";
-import { buttonClass } from "@/components/ui";
+import { buttonClass, Busy } from "@/components/ui";
 import { formatMoney } from "@/lib/money";
 import { idlePayState } from "@/lib/payments/state";
 
@@ -15,7 +15,7 @@ export function PayButton({ number, token, totalMinor, retry = false }: { number
       <input type="hidden" name="number" value={number} />
       <input type="hidden" name="token" value={token} />
       <button type="submit" disabled={pending} className={buttonClass("primary", "w-full sm:w-auto sm:min-w-56")}>
-        {pending ? "Taking you to Paystack…" : retry ? `Try again · ${formatMoney(totalMinor)}` : `Pay ${formatMoney(totalMinor)}`}
+        {pending ? <Busy>Taking you to Paystack…</Busy> : retry ? `Try again · ${formatMoney(totalMinor)}` : `Pay ${formatMoney(totalMinor)}`}
       </button>
       <p className="mt-2 text-sm text-ink-muted">You’ll pay on Paystack’s secure page, using any method it offers for your country.</p>
       {state.status === "error" ? (

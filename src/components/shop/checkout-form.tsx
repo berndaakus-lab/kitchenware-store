@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { placeOrder } from "@/app/actions/checkout";
-import { Field, buttonClass, describedBy, inputClass } from "@/components/ui";
+import { Field, buttonClass, describedBy, inputClass, Busy } from "@/components/ui";
 import { siteConfig } from "@/config/site";
 import { deliveryFeeMinor } from "@/lib/checkout/delivery";
 import { idleOrderState } from "@/lib/checkout/state";
@@ -195,7 +195,7 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
 
         <div>
           <button type="submit" disabled={blocked} className={buttonClass("primary", "w-full text-base sm:w-auto sm:min-w-64")}>
-            {pending ? "Placing your order…" : `Place order · ${formatMoney(total)}`}
+            {pending ? <Busy>Placing your order…</Busy> : `Place order · ${formatMoney(total)}`}
           </button>
           <p className="mt-3 max-w-[52ch] text-sm text-ink-muted">
             Placing an order doesn’t charge you. Payment is the next step.

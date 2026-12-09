@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/admin/avatar";
 import { Badge, Notice, PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { STATUS_LABEL, stockLabel, type Category, type ProductRow, type ProductStatus } from "@/lib/admin/types";
 import { publicImageUrl } from "@/lib/images";
@@ -133,12 +134,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                   <tr key={p.id} className="align-middle">
                     <th scope="row" className="py-3 pr-4 font-normal">
                       <div className="flex items-center gap-3">
-                        {cover ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- small admin thumbnail; the optimiser is for the storefront
-                          <img src={publicImageUrl(cover.storage_path)} alt="" width={48} height={48} className="size-12 rounded-sm bg-surface object-cover" />
-                        ) : (
-                          <span className="grid size-12 place-items-center rounded-sm border border-line text-xs text-ink-muted">No photo</span>
-                        )}
+                        <Avatar name={p.name} src={cover ? publicImageUrl(cover.storage_path) : null} size="lg" />
                         <span>
                           <Link href={`/admin/products/${p.id}`} className="font-medium underline decoration-line-strong underline-offset-4 hover:decoration-enamel">
                             {p.name}

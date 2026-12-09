@@ -1,11 +1,12 @@
 import { Suspense, type ReactNode } from "react";
 import { AdminTopBar } from "@/components/admin/admin-topbar";
+import { LoadingMark } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 import { signOut } from "./actions";
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<p className="p-8 text-ink-muted">Loading admin…</p>}>
+    <Suspense fallback={<LoadingMark label="Loading admin…" />}>
       <Shell>{children}</Shell>
     </Suspense>
   );

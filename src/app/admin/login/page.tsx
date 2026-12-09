@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Notice } from "@/components/ui";
+import { LoadingMark, Notice } from "@/components/ui";
 import { getAdmin, safeAdminNext } from "@/lib/admin/auth";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 import { siteConfig } from "@/config/site";
@@ -47,7 +47,7 @@ export default function AdminLoginPage({ searchParams }: PageProps<"/admin/login
           <h1 className="text-title">Welcome back</h1>
           <p className="mt-2 text-ink-muted">Sign in to manage orders, products and the shop.</p>
           <div className="mt-8">
-            <Suspense fallback={<p className="text-ink-muted">Loading…</p>}>
+            <Suspense fallback={<LoadingMark />}>
               <LoginBody searchParams={searchParams} />
             </Suspense>
           </div>

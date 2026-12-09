@@ -18,7 +18,7 @@ const SORT_LABELS: Record<string, string> = {
 };
 
 const control =
-  "block min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink";
+  "block min-h-11 w-full rounded-button border border-line-strong bg-surface px-3 text-base text-ink";
 
 function FilterForm({
   idPrefix,
@@ -95,7 +95,7 @@ function FilterForm({
 function Pagination({ params, pages, action, fixedCategory }: { params: ListParams; pages: number; action: string; fixedCategory: boolean }) {
   if (pages <= 1) return null;
   const href = (page: number) => `${action}${listQuery(params, { page }, fixedCategory)}`;
-  const link = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-4 text-sm font-medium";
+  const link = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-button px-4 text-sm font-medium";
   return (
     <nav aria-label="Pages" className="mt-12 flex items-center justify-between gap-4 border-t border-line pt-6">
       {params.page > 1 ? (

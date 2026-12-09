@@ -8,7 +8,7 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
     <>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-enamel focus:px-4 focus:py-3 focus:text-on-enamel"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-button focus:bg-enamel focus:px-4 focus:py-3 focus:text-on-enamel"
       >
         Skip to content
       </a>

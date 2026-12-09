@@ -16,6 +16,7 @@
   --on-enamel: #ffffff; /* text on enamel, 11.3:1 */
   --brass: #c8a24c; /* brass gold from the logo: badges and ornament only. 2.3:1, never for words on white */
   --pepper: #b3261e; /* sale, low stock and errors only, 6.5:1 on paper */
+  --leaf: #1b5e20; /* leaf green from the logo: the loading mark and the scroll bar, decoration only */
 
   /* Motion tokens. Source of truth: design-system/MOTION.md */
   --dur-quick: 150ms;
@@ -39,6 +40,7 @@
   --color-on-enamel: var(--on-enamel);
   --color-brass: var(--brass);
   --color-pepper: var(--pepper);
+  --color-leaf: var(--leaf);
 
   --font-display: var(--font-gloock), Georgia, serif;
   --font-sans: var(--font-plus-jakarta-sans), system-ui, sans-serif;
@@ -46,6 +48,8 @@
   /* Square corners across the whole site. Raise these two values to soften every control at once. */
   --radius-sm: 0px;
   --radius-md: 0px;
+  /* Buttons and form fields are softly rounded. */
+  --radius-button: 0.625rem;
 
   /* Type scale (1.25 ratio on a 16px base) */
   --text-display: clamp(2.5rem, 1.7rem + 3.4vw, 4.5rem);
@@ -101,6 +105,24 @@ p {
 /* ---------------------------------------------------------------------------
    Motion. Only transform and opacity animate. See design-system/MOTION.md.
    --------------------------------------------------------------------------- */
+
+/* Button faces. A little depth: a soft gradient, a hairline highlight and a small shadow. */
+@layer components {
+  .btn-face-primary {
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--enamel), white 14%), var(--enamel) 60%, var(--enamel-strong));
+    box-shadow: 0 1px 2px rgb(22 43 79 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.16);
+  }
+  .btn-face-primary:hover:not(:disabled) {
+    background-image: linear-gradient(180deg, var(--enamel), var(--enamel-strong));
+    box-shadow: 0 4px 10px rgb(22 43 79 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.1);
+  }
+  .btn-face-quiet {
+    box-shadow: 0 1px 2px rgb(22 24 29 / 0.08);
+  }
+  .btn-face-quiet:hover:not(:disabled) {
+    box-shadow: 0 3px 8px rgb(22 24 29 / 0.12);
+  }
+}
 
 /* Buttons and links that look like buttons: colour in 150ms, press scales to 0.98. */
 .btn-motion {
@@ -182,6 +204,17 @@ p {
   to {
     transform: translateX(100%);
   }
+}
+
+/* Loading mark: the gold swoosh and leaf orbit once a second. Linear on purpose: a spinner has no start or end. */
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spinner-orbit {
+  transform-origin: 24px 24px;
+  animation: orbit 0.9s linear infinite;
 }
 
 /* Cart count pulse and message fade. */
@@ -311,6 +344,99 @@ html:has(dialog[open]) {
   animation:
     var(--dur-base) var(--ease-out) 120ms both page-fade,
     var(--dur-base) var(--ease-out) 120ms both page-rise;
+}
+
+/* ---------------------------------------------------------------------------
+   Scroll effects. Pure CSS (scroll and view timelines): no scroll listener, no JavaScript, only
+   transform and opacity. Browsers without support simply show everything, as before. The cart and
+   checkout (data-no-fx) are never held back.
+   --------------------------------------------------------------------------- */
+@keyframes scroll-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes scroll-grow {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes scroll-shadow-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* A thin leaf-to-gold bar along the top edge that fills as the page is read. */
+.scroll-progress {
+  display: none;
+}
+/* The shadow under a header that stays at the top while the page scrolls. */
+.scroll-shadow::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto 0;
+  height: 14px;
+  background: linear-gradient(rgb(22 24 29 / 0.1), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Rows of every table settle in one after another when the page opens. */
+@media (prefers-reduced-motion: no-preference) {
+  main tbody tr:nth-child(-n + 8) {
+    animation: fade-up var(--dur-base) var(--ease-out) both;
+  }
+  main tbody tr:nth-child(2) { animation-delay: 40ms; }
+  main tbody tr:nth-child(3) { animation-delay: 80ms; }
+  main tbody tr:nth-child(4) { animation-delay: 120ms; }
+  main tbody tr:nth-child(5) { animation-delay: 160ms; }
+  main tbody tr:nth-child(6) { animation-delay: 200ms; }
+  main tbody tr:nth-child(7) { animation-delay: 240ms; }
+  main tbody tr:nth-child(8) { animation-delay: 280ms; }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-progress {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 60;
+      height: 3px;
+      pointer-events: none;
+      transform: scaleX(0);
+      transform-origin: left;
+      background: linear-gradient(90deg, var(--leaf), var(--brass));
+      animation: scroll-grow linear both;
+      animation-timeline: scroll(root);
+    }
+    .scroll-shadow::after {
+      animation: scroll-shadow-in linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 120px;
+    }
+    /* Sections, headings, forms and panels rise into place as they enter the screen. Anything on the first
+       screen is already past its range, so it is simply there. Things that already animate themselves are skipped. */
+    main :is(section, aside, form, h2, [data-fx]):not(
+        [data-reveal],
+        [data-reveal] *,
+        [data-no-fx] *,
+        .hero-in,
+        .hero-in *,
+        :has([data-reveal]),
+        dialog *
+      ) {
+      animation: scroll-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 32%;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

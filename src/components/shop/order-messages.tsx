@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { stopMessages } from "@/app/actions/notifications";
-import { buttonClass, Notice } from "@/components/ui";
+import { buttonClass, Notice, Busy } from "@/components/ui";
 import { idleState } from "@/lib/admin/form-state";
 
 /** Tells the customer where updates go and lets them stop them. */
@@ -18,7 +18,7 @@ export function OrderMessages({ number, token, phone, stopped }: { number: strin
       <input type="hidden" name="token" value={token} />
       <p className="text-sm text-ink-muted">We send updates about this order to {phone}.</p>
       <button type="submit" disabled={pending} className={buttonClass("secondary", "mt-2")}>
-        {pending ? "Stopping…" : "Stop messages to this number"}
+        {pending ? <Busy>Stopping…</Busy> : "Stop messages to this number"}
       </button>
       {state.status === "error" ? (
         <div className="mt-3">
