@@ -22,3 +22,13 @@ export function publicImageUrl(path: string): string {
   const base = publicEnv().NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "");
   return `${base}/storage/v1/object/public/${PRODUCT_IMAGE_BUCKET}/${path}`;
 }
+
+/** Storage path for a photo on the homepage: site/<random>.<ext> (same bucket as product photos). */
+export function newSiteImagePath(ext: "webp" | "jpg" = "webp"): string {
+  return `site/${crypto.randomUUID()}.${ext}`;
+}
+
+/** True only for a path this app generates for a homepage photo. Guards the save actions. */
+export function isSiteImagePath(path: string): boolean {
+  return new RegExp(`^site/${UUID}\.(webp|jpg)$`).test(path);
+}

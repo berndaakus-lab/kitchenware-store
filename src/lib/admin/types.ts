@@ -58,3 +58,34 @@ export function stockLabel(p: Pick<ProductRow, "track_inventory" | "stock_quanti
   if (p.stock_quantity <= LOW_STOCK_THRESHOLD) return { text: `Low: ${p.stock_quantity} left`, tone: "warn" };
   return { text: `${p.stock_quantity} in stock`, tone: "good" };
 }
+
+export type DeliveryZoneRow = {
+  id: string;
+  name: string;
+  fee_minor: number;
+  free_over_minor: number | null;
+  position: number;
+  is_active: boolean;
+};
+
+export type HomepageRow = {
+  headline: string | null;
+  subheadline: string | null;
+  hero_image_path: string | null;
+  hero_image_alt: string | null;
+  primary_label: string | null;
+  primary_href: string | null;
+  secondary_label: string | null;
+  secondary_href: string | null;
+};
+
+export type CollectionRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  image_path: string | null;
+  image_alt: string | null;
+  href: string;
+  position: number;
+  is_active: boolean;
+};

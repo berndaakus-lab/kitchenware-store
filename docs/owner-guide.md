@@ -43,6 +43,12 @@ When it's sorted, tick **I've dealt with this** and save.
 
 Changes appear in the shop within a few moments.
 
+## Homepage and delivery
+
+- **Homepage** changes the top of the homepage: the headline, the text under it, the main photo and up to two buttons. Leave a box empty and the shop uses its standard wording. **Collections** are photo tiles that lead to a category or page. With none, the homepage lists your categories. Press **Save homepage**; the shop updates straight away.
+- Describe every photo you add in a few words. It is read aloud to people who can't see it and helps search engines.
+- **Delivery** is the list of choices customers see at checkout. A fee of 0 means nothing is charged on the site and you arrange delivery with the customer, which is how the shop works now. Hide an option instead of deleting it if you might use it again. Past orders always keep the name and fee they had.
+
 ## Customers and messages
 
 - **Customers** lists everyone who has ordered, grouped by phone number, with their order history.
@@ -65,4 +71,4 @@ Changes appear in the shop within a few moments.
 | Customer didn't get the confirmation email | Their spam folder; your email sender's log |
 | Site down | Your uptime alert, then Vercel and Supabase status pages |
 
-To change delivery options, shop name, contact details or legal pages, see [launch.md](launch.md) or ask your developer.
+To change the shop name, contact details or legal pages, see [launch.md](launch.md) or ask your developer.

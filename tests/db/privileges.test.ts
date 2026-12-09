@@ -16,7 +16,7 @@ const CUSTOMER_FUNCTIONS = [
   "claim_my_orders",
   "my_orders",
 ].sort();
-const ANON_READABLE = ["categories", "delivery_zones", "product_images", "products"];
+const ANON_READABLE = ["categories", "delivery_zones", "homepage_collections", "homepage_content", "product_images", "products"];
 
 let db: Db;
 

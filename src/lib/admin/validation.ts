@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { toMinor } from "@/lib/money";
+import { isSiteImagePath } from "@/lib/images";
 import { SLUG_PATTERN, slugify } from "@/lib/slug";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; errors: Record<string, string> };
@@ -230,3 +231,179 @@ export function parseStockForm(values: Record<string, string>): Result<StockInpu
 }
 
 export const uuidSchema = z.uuid();
+
+// ---------------------------------------------------------------------------
+// Delivery options
+// ---------------------------------------------------------------------------
+
+const positionField = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v === undefined || v === "" ? "0" : v))
+  .pipe(
+    z
+      .string()
+      .regex(/^\d+$/, "Enter a whole number.")
+      .transform(Number)
+      .pipe(z.number().max(9999, "Use a number under 10000.")),
+  );
+
+const deliverySchema = z.object({
+  name: z.string().trim().min(2, "Enter a name customers will recognise.").max(60, "Keep the name under 60 characters."),
+  position: positionField,
+  isActive: checkbox,
+});
+
+export type DeliveryZoneInput = {
+  name: string;
+  fee_minor: number;
+  free_over_minor: number | null;
+  position: number;
+  is_active: boolean;
+};
+
+export function parseDeliveryZoneForm(values: Record<string, string>): Result<DeliveryZoneInput> {
+  const parsed = deliverySchema.safeParse(values);
+  const errors: Record<string, string> = parsed.success ? {} : flatten(parsed.error);
+
+  // An empty fee means nothing is charged on the site.
+  const rawFee = (values.fee ?? "").trim();
+  const fee = rawFee === "" ? 0 : parseMoneyInput(rawFee);
+  if (fee === null) errors.fee = "Enter an amount like 15 or 15.50, or 0 to charge nothing on the site.";
+  else if (fee > 100_000_00) errors.fee = "That fee looks too high. Check the amount.";
+
+  const rawFreeOver = (values.freeOver ?? "").trim();
+  let freeOver: number | null = null;
+  if (rawFreeOver !== "") {
+    freeOver = parseMoneyInput(rawFreeOver);
+    if (freeOver === null || freeOver <= 0) errors.freeOver = "Enter an amount greater than zero, or leave this empty.";
+    else if (fee === 0) errors.freeOver = "Free delivery over an amount only makes sense when there is a fee. Leave this empty.";
+  }
+
+  if (!parsed.success || Object.keys(errors).length > 0 || fee === null) return { ok: false, errors };
+  const v = parsed.data;
+  return { ok: true, data: { name: v.name, fee_minor: fee, free_over_minor: freeOver, position: v.position, is_active: v.isActive } };
+}
+
+// ---------------------------------------------------------------------------
+// Homepage
+// ---------------------------------------------------------------------------
+
+/** A link inside this shop: one leading slash, no web address. Matches the database check. */
+export const SHOP_LINK = /^\/([A-Za-z0-9_?=&.%-][A-Za-z0-9/_?=&.%-]*)?$/;
+
+const optionalLine = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep this under ${max} characters.`)
+    .optional()
+    .transform((v) => (v === undefined || v === "" ? null : v));
+
+const homepageSchema = z.object({
+  headline: optionalLine(80),
+  subheadline: optionalLine(240),
+  heroImageAlt: optionalLine(200),
+  primaryLabel: optionalLine(30),
+  secondaryLabel: optionalLine(30),
+});
+
+export type HomepageInput = {
+  headline: string | null;
+  subheadline: string | null;
+  hero_image_path: string | null;
+  hero_image_alt: string | null;
+  primary_label: string | null;
+  primary_href: string | null;
+  secondary_label: string | null;
+  secondary_href: string | null;
+};
+
+/** The photo path is either empty or one this app generated; links stay inside the shop. */
+function checkPhoto(values: Record<string, string>, altKey: string, errors: Record<string, string>) {
+  const path = (values.imagePath ?? "").trim();
+  if (path === "") return null;
+  if (!isSiteImagePath(path)) {
+    errors.imagePath = "That photo wasn't recognised. Upload it again.";
+    return null;
+  }
+  if ((values[altKey] ?? "").trim() === "") errors[altKey] = "Describe the photo for people who can't see it.";
+  return path;
+}
+
+function checkButton(values: Record<string, string>, label: string | null, hrefKey: string, errors: Record<string, string>) {
+  if (label === null) return null;
+  const href = (values[hrefKey] ?? "").trim();
+  if (!SHOP_LINK.test(href)) {
+    errors[hrefKey] = "Choose where this button goes.";
+    return null;
+  }
+  return href;
+}
+
+export function parseHomepageForm(values: Record<string, string>): Result<HomepageInput> {
+  const parsed = homepageSchema.safeParse(values);
+  const errors: Record<string, string> = parsed.success ? {} : flatten(parsed.error);
+  const path = checkPhoto(values, "heroImageAlt", errors);
+  if (!parsed.success) return { ok: false, errors };
+  const v = parsed.data;
+  const primaryHref = checkButton(values, v.primaryLabel, "primaryHref", errors);
+  const secondaryHref = checkButton(values, v.secondaryLabel, "secondaryHref", errors);
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    data: {
+      headline: v.headline,
+      subheadline: v.subheadline,
+      hero_image_path: path,
+      hero_image_alt: path ? v.heroImageAlt : null,
+      primary_label: v.primaryLabel,
+      primary_href: primaryHref,
+      secondary_label: v.secondaryLabel,
+      secondary_href: secondaryHref,
+    },
+  };
+}
+
+const collectionSchema = z.object({
+  title: z.string().trim().min(2, "Enter a title.").max(60, "Keep the title under 60 characters."),
+  description: optionalLine(160),
+  imageAlt: optionalLine(200),
+  position: positionField,
+  isActive: checkbox,
+});
+
+export type CollectionInput = {
+  title: string;
+  description: string | null;
+  image_path: string | null;
+  image_alt: string | null;
+  href: string;
+  position: number;
+  is_active: boolean;
+};
+
+export function parseCollectionForm(values: Record<string, string>): Result<CollectionInput> {
+  const parsed = collectionSchema.safeParse(values);
+  const errors: Record<string, string> = parsed.success ? {} : flatten(parsed.error);
+  const path = checkPhoto(values, "imageAlt", errors);
+  const href = (values.href ?? "").trim();
+  if (!SHOP_LINK.test(href)) errors.href = "Choose where this collection leads.";
+  if (!parsed.success || Object.keys(errors).length > 0) return { ok: false, errors };
+  const v = parsed.data;
+  return {
+    ok: true,
+    data: {
+      title: v.title,
+      description: v.description,
+      image_path: path,
+      image_alt: path ? v.imageAlt : null,
+      href,
+      position: v.position,
+      is_active: v.isActive,
+    },
+  };
+}
+
+export const MAX_COLLECTIONS = 6;

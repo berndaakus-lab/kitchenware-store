@@ -9,6 +9,7 @@ import { buttonClass } from "@/components/ui";
 import { PageTransition } from "@/components/shop/page-transition";
 import { Reveal } from "@/components/shop/reveal";
 import { formatMoney } from "@/lib/money";
+import { getHomepageCollections, getHomepageContent } from "@/lib/homepage/queries";
 
 const section = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -26,25 +27,28 @@ function SectionHeading({ title, href, linkLabel }: { title: string; href?: stri
 }
 
 export default async function HomePage() {
-  const [featured, newest, bestSellers, categories, promo] = await Promise.all([
+  const [featured, newest, bestSellers, categories, promo, content, collections] = await Promise.all([
     listProducts(baseParams({ pageSize: 4 }), { featuredOnly: true }),
     listProducts(baseParams({ pageSize: 4, sort: "newest", inStockOnly: true })),
     getBestSellers(4),
     getCategories(),
     getDeliveryPromo(),
+    getHomepageContent(),
+    getHomepageCollections(),
   ]);
 
   const hero = featured.items[0] ?? newest.items[0] ?? null;
-  const empty = !hero;
+  const heroPhoto = content.heroImageUrl;
+  const empty = !hero && !heroPhoto;
 
   return (
     <PageTransition>
       {/* Hero: one large photograph, text left-aligned beside it. */}
       <section className={`${section} grid items-center gap-8 pb-16 pt-10 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-14`}>
         <div>
-          <h1 className="hero-in max-w-[14ch] text-display" style={{ "--i": 0 } as React.CSSProperties}>Good tools make cooking easier.</h1>
+          <h1 className="hero-in max-w-[14ch] text-display" style={{ "--i": 0 } as React.CSSProperties}>{content.headline ?? "Good tools make cooking easier."}</h1>
           <p className="hero-in mt-6 max-w-[46ch] text-lg text-ink-muted" style={{ "--i": 1 } as React.CSSProperties}>
-            Cookware, bakeware and kitchen tools chosen to last, delivered to your door.
+            {content.subheadline ?? "Cookware, bakeware and kitchen tools chosen to last, delivered to your door."}
           </p>
           {promo ? (
             <p className="hero-in mt-4 text-sm" style={{ "--i": 2 } as React.CSSProperties}>
@@ -52,10 +56,14 @@ export default async function HomePage() {
             </p>
           ) : null}
           <div className="hero-in mt-8 flex flex-wrap gap-3" style={{ "--i": 3 } as React.CSSProperties}>
-            <Link href="/shop" className={buttonClass("primary", "px-6")}>
-              Shop all products
+            <Link href={content.primary?.href ?? "/shop"} className={buttonClass("primary", "px-6")}>
+              {content.primary?.label ?? "Shop all products"}
             </Link>
-            {categories[0] ? (
+            {content.secondary ? (
+              <Link href={content.secondary.href} className={buttonClass("secondary", "px-6")}>
+                {content.secondary.label}
+              </Link>
+            ) : categories[0] ? (
               <Link href={`/categories/${categories[0].slug}`} className={buttonClass("secondary", "px-6")}>
                 Browse {categories[0].name.toLowerCase()}
               </Link>
@@ -63,7 +71,17 @@ export default async function HomePage() {
           </div>
         </div>
 
-        {hero ? (
+        {heroPhoto ? (
+          <ProductImage
+            src={heroPhoto}
+            alt={content.heroImageAlt ?? ""}
+            sizes="(min-width: 1024px) 45vw, 100vw"
+            priority
+            cover
+            ratio="aspect-[4/5]"
+            imageClassName="hero-settle"
+          />
+        ) : hero ? (
           <Link href={`/products/${hero.slug}`} className="group block" aria-label={`${hero.name}, ${formatMoney(hero.priceMinor)}`}>
             <ProductImage
               src={hero.coverUrl}
@@ -100,7 +118,38 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {categories.length > 0 ? (
+      {collections.length > 0 ? (
+        <section className={`${section} pb-20`} aria-labelledby="collections-heading">
+          <Reveal>
+            <h2 id="collections-heading" className="mb-6 text-title">Shop by collection</h2>
+          </Reveal>
+          <ul className="grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {collections.map((c, i) => (
+              <li key={c.id}>
+                <Reveal index={i}>
+                  <Link href={c.href} className="group block">
+                    {c.imageUrl ? (
+                      <ProductImage
+                        src={c.imageUrl}
+                        alt={c.imageAlt ?? ""}
+                        sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
+                        cover
+                        ratio="aspect-[3/2]"
+                      />
+                    ) : (
+                      <div aria-hidden="true" className="aspect-[3/2] w-full bg-surface" />
+                    )}
+                    <span className="mt-3 block font-display text-heading group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
+                      {c.title}
+                    </span>
+                    {c.description ? <span className="mt-0.5 block text-sm text-ink-muted">{c.description}</span> : null}
+                  </Link>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : categories.length > 0 ? (
         <section className={`${section} pb-20`} aria-labelledby="categories-heading">
           <Reveal>
             <h2 id="categories-heading" className="mb-2 text-title">Shop by category</h2>
