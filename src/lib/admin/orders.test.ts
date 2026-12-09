@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { orderSearchFilter, parseOrderView } from "./orders";
+import { orderSearchFilter, orderStepIndex, parseOrderView } from "./orders";
+
+describe("orderStepIndex", () => {
+  it("places each everyday status on the path", () => {
+    expect(orderStepIndex("pending_payment")).toBe(0);
+    expect(orderStepIndex("paid")).toBe(1);
+    expect(orderStepIndex("processing")).toBe(2);
+    expect(orderStepIndex("dispatched")).toBe(3);
+    expect(orderStepIndex("delivered")).toBe(4);
+  });
+  it("keeps cancelled and refunded orders off the path", () => {
+    expect(orderStepIndex("cancelled")).toBe(-1);
+    expect(orderStepIndex("refunded")).toBe(-1);
+  });
+});
 
 describe("orderSearchFilter", () => {
   it("searches number and name", () => {

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AdminIcon } from "./admin-icon";
 import type { IconName } from "./nav-config";
 import { barPercent, stockSegments, type StockCounts } from "@/lib/admin/dashboard-figures";
+import { Chip } from "./admin-ui";
 import { formatMoney } from "@/lib/money";
 
 /** The staggered rise used on the Overview: 60ms apart, never more than three steps. */
@@ -180,16 +181,4 @@ export function StockHealth({ counts }: { counts: StockCounts }) {
   );
 }
 
-/** Colour is never the only signal: every chip carries its words. */
-export function Chip({ tone, children }: { tone: "good" | "warn" | "neutral"; children: ReactNode }) {
-  const styles = {
-    good: "bg-leaf-tint text-leaf",
-    warn: "bg-pepper-tint text-pepper",
-    neutral: "bg-surface text-ink-muted",
-  } as const;
-  return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${styles[tone]}`}>
-      {children}
-    </span>
-  );
-}
+export { Chip };

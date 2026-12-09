@@ -103,7 +103,7 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-line pb-6">
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 sm:mb-8">
       <div className="flex min-w-0 items-center gap-4">
         {media}
         <div className="min-w-0 max-w-prose">

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Badge, PageHeader, buttonClass, inputClass } from "@/components/ui";
+import { Chip, EmptyState, FilterPills, cardClass } from "@/components/admin/admin-ui";
+import { PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { formatDateTime, statusTone } from "@/lib/admin/format";
 import { ORDER_VIEWS, orderSearchFilter, parseOrderView, type OrderView } from "@/lib/admin/orders";
 import { formatMoney } from "@/lib/money";
@@ -69,64 +70,84 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
     <>
       <PageHeader title="Orders" description="Everything customers have ordered, newest first." />
 
-      <form role="search" className="mb-4 flex gap-2">
-        <label htmlFor="q" className="sr-only">
-          Search by order number, name or phone
-        </label>
-        <input id="q" name="q" type="search" defaultValue={q} placeholder="Number, name or phone" className={`${inputClass} max-w-xs`} />
-        <button type="submit" className={buttonClass("secondary")}>
-          Search
-        </button>
-      </form>
-
-      {search ? (
-        <p className="mb-4 text-sm text-ink-muted">
-          {total} {total === 1 ? "order matches" : "orders match"}.{" "}
-          <Link href="/admin/orders" className="underline underline-offset-4">
-            Clear search
-          </Link>
-        </p>
-      ) : (
-        <nav aria-label="Order filter" className="-mx-1 mb-6 flex gap-2 overflow-x-auto px-1 pb-1">
-          {(Object.keys(ORDER_VIEWS) as OrderView[]).map((v) => (
-            <Link
-              key={v}
-              href={href(v)}
-              aria-current={view === v ? "page" : undefined}
-              className={buttonClass(view === v ? "primary" : "secondary", "shrink-0 whitespace-nowrap")}
-            >
-              {ORDER_VIEWS[v].label}
+      <div className="mb-4 grid gap-3">
+        <form role="search" className="flex max-w-xl gap-2">
+          <label htmlFor="q" className="sr-only">
+            Search by order number, name or phone
+          </label>
+          <input id="q" name="q" type="search" defaultValue={q} placeholder="Number, name or phone" className={`${inputClass} flex-1`} />
+          <button type="submit" className={buttonClass("secondary")}>
+            Search
+          </button>
+        </form>
+        {search ? (
+          <p className="text-sm text-ink-muted">
+            {total} {total === 1 ? "order matches" : "orders match"}.{" "}
+            <Link href="/admin/orders" className="font-medium text-enamel underline underline-offset-4">
+              Clear search
             </Link>
-          ))}
-        </nav>
-      )}
+          </p>
+        ) : (
+          <FilterPills
+            label="Order filter"
+            items={(Object.keys(ORDER_VIEWS) as OrderView[]).map((v) => ({
+              href: href(v),
+              label: ORDER_VIEWS[v].label,
+              current: view === v,
+            }))}
+          />
+        )}
+      </div>
 
-      {error ? (
-        <p className="text-pepper">Couldn’t load orders. Reload the page to try again.</p>
-      ) : rows.length === 0 ? (
-        <p className="max-w-prose text-ink-muted">
-          {search ? "Nothing matched. Try part of a name, the order number or the last digits of a phone number." : "No orders here."}
-        </p>
-      ) : (
-        <ul className="divide-y divide-line border-y border-line">
-          {rows.map((o) => (
-            <li key={o.id}>
-              <Link href={`/admin/orders/${o.id}`} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-4 hover:bg-surface sm:px-2">
-                <span className="min-w-0 truncate font-medium">{o.customer_name}</span>
-                <span className="text-right font-medium tabular-nums">{formatMoney(o.total_minor)}</span>
-                <span className="text-sm text-ink-muted">
-                  <span className="block tabular-nums">{o.order_number} · {o.delivery_zone_name}</span>
-                  {formatDateTime(o.created_at)}
-                </span>
-                <span className="flex items-start justify-end gap-2">
-                  {o.needs_attention ? <Badge tone="warn">Check</Badge> : null}
-                  <Badge tone={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Badge>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <section aria-label="Orders" className={cardClass}>
+        {error ? (
+          <p role="alert" className="p-5 text-pepper">Couldn’t load orders. Reload the page to try again.</p>
+        ) : rows.length === 0 ? (
+          <EmptyState title={search ? "No orders matched" : "No orders here"}>
+            {search
+              ? "Try part of a name, the order number or the last digits of a phone number."
+              : "Orders will appear here as customers place them."}
+          </EmptyState>
+        ) : (
+          <>
+            <div
+              aria-hidden="true"
+              className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_7rem_minmax(0,1.4fr)] gap-4 border-b border-line px-5 py-3 text-xs font-semibold uppercase tracking-wider text-ink-muted min-[900px]:grid"
+            >
+              <span>Customer</span>
+              <span>Delivery</span>
+              <span>Placed</span>
+              <span className="text-right">Total</span>
+              <span>Status</span>
+            </div>
+            <ul className="divide-y divide-line">
+              {rows.map((o) => (
+                <li key={o.id}>
+                  <Link
+                    href={`/admin/orders/${o.id}`}
+                    className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-5 py-4 transition-colors hover:bg-surface min-[900px]:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_7rem_minmax(0,1.4fr)] min-[900px]:items-center"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{o.customer_name}</span>
+                      <span className="block text-sm tabular-nums text-ink-muted">{o.order_number}</span>
+                    </span>
+                    <span className="text-right font-semibold tabular-nums min-[900px]:order-4">{formatMoney(o.total_minor)}</span>
+                    <span className="text-sm text-ink-muted min-[900px]:order-2">
+                      {o.delivery_zone_name}
+                      <span className="min-[900px]:hidden"> · {formatDateTime(o.created_at)}</span>
+                    </span>
+                    <span className="flex flex-wrap items-start justify-end gap-1.5 min-[900px]:order-5 min-[900px]:justify-start">
+                      {o.needs_attention ? <Chip tone="warn">Check</Chip> : null}
+                      <Chip tone={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Chip>
+                    </span>
+                    <span className="hidden text-sm text-ink-muted min-[900px]:order-3 min-[900px]:block">{formatDateTime(o.created_at)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       {pages > 1 ? (
         <nav aria-label="Pages" className="mt-6 flex items-center gap-3 text-sm">

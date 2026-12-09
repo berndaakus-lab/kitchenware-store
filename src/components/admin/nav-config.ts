@@ -20,7 +20,8 @@ export type IconName =
   | "stock"
   | "alert"
   | "right"
-  | "plus";
+  | "plus"
+  | "check";
 
 /** Which count (if any) is shown next to a link. */
 export type CountKey = "orders" | "stock" | "attention";
