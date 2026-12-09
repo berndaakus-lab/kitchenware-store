@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { OrderDetails } from "@/components/shop/order-details";
 import { PageTransition } from "@/components/shop/page-transition";
 import { getOrderByToken } from "@/lib/orders/queries";
+import { LoadingMark } from "@/components/ui";
 
 // Private page: reached only through a secret link, never indexed.
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
@@ -14,6 +15,7 @@ export default function OrderPage({ params, searchParams }: PageProps<"/orders/[
       <Suspense
         fallback={
           <div className="mx-auto w-full max-w-3xl px-5 pb-8 pt-10 sm:px-8" aria-busy="true">
+            <LoadingMark compact label="Loading your order…" />
             <div className="skeleton h-10 w-1/2 rounded-sm" />
             <div className="skeleton mt-6 h-40 rounded-md" />
           </div>

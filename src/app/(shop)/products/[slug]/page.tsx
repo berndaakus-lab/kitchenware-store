@@ -11,6 +11,7 @@ import { siteConfig } from "@/config/site";
 import { getDeliveryPromo, getProduct, getRelated, getSlugs } from "@/lib/catalogue/queries";
 import { availabilityOf } from "@/lib/catalogue/types";
 import { formatMoney, toMajorString } from "@/lib/money";
+import { LoadingMark } from "@/components/ui";
 
 // A dynamic route needs at least one known value to prerender. With an empty catalogue the
 // placeholder resolves to a 404 below.
@@ -54,7 +55,7 @@ export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
 function ProductSkeleton() {
   return (
     <div className="mx-auto w-full max-w-6xl px-5 pb-8 pt-6 sm:px-8" aria-busy="true">
-      <div className="mb-6 h-11" />
+      <LoadingMark compact label="Loading product…" />
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
         <div className="skeleton aspect-square rounded-md" />
         <div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buttonClass } from "@/components/ui";
+import { buttonClass, LoadingMark } from "@/components/ui";
 import { hasActiveFilters, listQuery, parseListParams } from "@/lib/catalogue/params";
 import { browseProducts, getCategories } from "@/lib/catalogue/queries";
 import type { CategorySummary, ListParams } from "@/lib/catalogue/types";
@@ -210,6 +210,7 @@ export async function Listing({
 export function ListingFallback() {
   return (
     <div className="grid gap-8 lg:grid-cols-[15rem_1fr] lg:gap-12" aria-busy="true">
+      <div className="lg:col-span-2"><LoadingMark compact label="Loading products…" /></div>
       <div className="skeleton h-11 rounded-md lg:h-64" />
       <ul className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
         {Array.from({ length: 8 }, (_, i) => (
