@@ -18,7 +18,13 @@ export function Price({ priceMinor, compareAtMinor, large = false }: Props) {
             <span className="sr-only">Was </span>
             {formatMoney(compareAtMinor!)}
           </s>
-          <span className="font-sans text-sm text-pepper">Sale</span>
+          {large ? (
+            <span className="rounded-full bg-pepper/10 px-2.5 py-0.5 font-sans text-xs font-semibold text-pepper">
+              Save {Math.round(((compareAtMinor! - priceMinor) / compareAtMinor!) * 100)}%
+            </span>
+          ) : (
+            <span className="font-sans text-sm text-pepper">Sale</span>
+          )}
         </>
       ) : null}
     </p>

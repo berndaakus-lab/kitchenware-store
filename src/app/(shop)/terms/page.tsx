@@ -3,8 +3,13 @@ import Link from "next/link";
 import { ContactDetails, LegalPage } from "@/components/shop/legal-page";
 import { siteConfig } from "@/config/site";
 import { hasLegalPage } from "@/lib/legal";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Terms", alternates: { canonical: "/terms" } };
+export const metadata: Metadata = pageMetadata({
+  title: "Terms of sale",
+  description: `The terms that apply when you order from ${siteConfig.name}: prices, payment, delivery and cancellations.`,
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

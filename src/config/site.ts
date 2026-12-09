@@ -9,6 +9,20 @@ const name = "Efuabless Pot & Pan";
 export const siteConfig = {
   name,
   description: "Cookware, bakeware and kitchen tools, delivered to your door.",
+  /** Where the shop sells, used in titles and search descriptions. */
+  region: process.env.NEXT_PUBLIC_REGION?.trim() || "Ghana",
+  /** Words people type into Google. Search engines mostly ignore the keywords tag, so the real work is in titles and text. */
+  keywords: [
+    "cookware",
+    "bakeware",
+    "kitchen tools",
+    "pots and pans",
+    "non-stick pans",
+    "kitchenware",
+    "knives and boards",
+    "tableware",
+    "buy cookware online",
+  ],
   /** The logo shown in the header and footer. */
   logo: { src: "/brand/efuabless-logo.webp", width: 1470, height: 665, alt: name },
   currency: process.env.NEXT_PUBLIC_CURRENCY ?? "GHS",

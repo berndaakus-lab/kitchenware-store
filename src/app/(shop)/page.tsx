@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/seo/json-ld";
+import { absoluteUrl, pageMetadata } from "@/lib/seo";
 import { NewsletterForm } from "@/components/shop/newsletter-form";
 import { ProductGrid } from "@/components/shop/product-tile";
 import { ProductImage } from "@/components/shop/product-image";
@@ -10,6 +13,52 @@ import { PageTransition } from "@/components/shop/page-transition";
 import { Reveal } from "@/components/shop/reveal";
 import { formatMoney } from "@/lib/money";
 import { getHomepageCollections, getHomepageContent } from "@/lib/homepage/queries";
+
+export const metadata: Metadata = pageMetadata({
+  title: `${siteConfig.name} | Cookware, Bakeware & Kitchen Tools in ${siteConfig.region}`,
+  absoluteTitle: true,
+  description: `Shop cookware, bakeware, knives, tableware and kitchen tools from ${siteConfig.name}. Chosen to last, delivered to your door in ${siteConfig.region}.`,
+  path: "/",
+  keywords: siteConfig.keywords,
+});
+
+/** Who the shop is, for search engines: the organisation, and the search box on the site. */
+function siteJsonLd() {
+  const { contact, social } = siteConfig;
+  const sameAs = Object.values(social).filter((u): u is string => Boolean(u) && /^https?:\/\//.test(u as string));
+  const contactPoint =
+    contact.phone || contact.email
+      ? [{ "@type": "ContactPoint", contactType: "customer service", telephone: contact.phone ?? undefined, email: contact.email ?? undefined, areaServed: siteConfig.region }]
+      : undefined;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": absoluteUrl("/#organization"),
+        name: siteConfig.name,
+        url: siteConfig.url,
+        logo: absoluteUrl("/brand/icon-512.png"),
+        description: siteConfig.description,
+        sameAs: sameAs.length ? sameAs : undefined,
+        contactPoint,
+      },
+      {
+        "@type": "WebSite",
+        "@id": absoluteUrl("/#website"),
+        url: siteConfig.url,
+        name: siteConfig.name,
+        inLanguage: siteConfig.locale,
+        publisher: { "@id": absoluteUrl("/#organization") },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: { "@type": "EntryPoint", urlTemplate: absoluteUrl("/shop?q={search_term_string}") },
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  };
+}
 
 const section = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
@@ -43,6 +92,7 @@ export default async function HomePage() {
 
   return (
     <PageTransition>
+      <JsonLd data={siteJsonLd()} />
       {/* Hero: one large photograph, text left-aligned beside it. */}
       <section className={`${section} grid items-center gap-8 pb-16 pt-10 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-14`}>
         <div>

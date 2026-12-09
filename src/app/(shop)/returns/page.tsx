@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { ContactDetails, LegalPage } from "@/components/shop/legal-page";
 import { returnDays } from "@/lib/legal";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Returns", alternates: { canonical: "/returns" } };
+export const metadata: Metadata = pageMetadata({
+  title: "Returns and refunds",
+  description: "How to return something you ordered, and how refunds work.",
+  path: "/returns",
+});
 
 export default function ReturnsPage() {
   return (

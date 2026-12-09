@@ -45,6 +45,13 @@ Set it up as described in [notifications.md](notifications.md), section 3, even 
 2. Set `NEXT_PUBLIC_RETURN_DAYS` and `NEXT_PUBLIC_LEGAL_PAGES=1`, then redeploy. The links appear in the footer.
 3. Optional page-view counts: enable Web Analytics in the Vercel project, set `NEXT_PUBLIC_ANALYTICS_SCRIPT` to the script path from Vercel's plain HTML setup snippet (it looks like `/<unique-path>/script.js`), and redeploy. Account, order and admin pages are never counted.
 
+### Search (Google)
+
+- The shop sets page titles, descriptions, a sitemap (`/sitemap.xml`), a favicon from the logo, and structured data for products and categories by itself. They all use `NEXT_PUBLIC_SITE_URL`, so it **must** be the real public address, or search engines are told the pages live on `localhost`.
+- Set `NEXT_PUBLIC_REGION` (default Ghana) if the shop sells somewhere else.
+- In [Google Search Console](https://search.google.com/search-console), add the site with the "URL prefix" option, choose the "HTML tag" method, copy the token into `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, redeploy, then press Verify. After that, submit `https://YOUR-DOMAIN/sitemap.xml`.
+- Good titles and descriptions are not enough alone. Products with clear names, a written description and a photo with a description are what get found. Allow a few weeks for Google to show new pages.
+
 ## 6. Backups and monitoring
 
 - **Backups:** paid Supabase plans back the database up daily. Check it under Database > Backups. For your own copy, `npx supabase db dump --data-only -f backup.sql` (needs Docker Desktop); keep it somewhere private, it contains customer details. **Product photos are not in database backups**, so keep the originals.
