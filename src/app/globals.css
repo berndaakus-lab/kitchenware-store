@@ -18,6 +18,17 @@
   --pepper: #b3261e; /* sale, low stock and errors only, 6.5:1 on paper */
   --leaf: #1b5e20; /* leaf green from the logo: the loading mark and the scroll bar, decoration only */
 
+  /* Admin only (see "Admin" in design-system/MASTER.md). Additive: the storefront does not use these. */
+  --porcelain: #faf9f7; /* admin workspace background; cards sit on it in paper */
+  --navy: #14274a; /* admin sidebar, a step darker than enamel. White on it 14.8:1 */
+  --navy-deep: #0e1d38; /* bottom of the sidebar gradient */
+  --on-navy-muted: #b9c5dd; /* secondary text on the sidebar, 8.5:1 on navy */
+  --enamel-tint: #e8edf6; /* enamel text on it 9.6:1 */
+  --brass-tint: #f6eed8; /* brass-deep text on it 5.4:1 */
+  --brass-deep: #7a5c14; /* brass dark enough for words on brass-tint */
+  --leaf-tint: #e4f0e5; /* leaf text on it 6.7:1 */
+  --pepper-tint: #fbe9e7; /* pepper text on it 5.6:1 */
+
   /* Motion tokens. Source of truth: design-system/MOTION.md */
   --dur-quick: 150ms;
   --dur-base: 300ms;
@@ -41,6 +52,15 @@
   --color-brass: var(--brass);
   --color-pepper: var(--pepper);
   --color-leaf: var(--leaf);
+  --color-porcelain: var(--porcelain);
+  --color-navy: var(--navy);
+  --color-navy-deep: var(--navy-deep);
+  --color-on-navy-muted: var(--on-navy-muted);
+  --color-enamel-tint: var(--enamel-tint);
+  --color-brass-tint: var(--brass-tint);
+  --color-brass-deep: var(--brass-deep);
+  --color-leaf-tint: var(--leaf-tint);
+  --color-pepper-tint: var(--pepper-tint);
 
   --font-display: var(--font-gloock), Georgia, serif;
   --font-sans: var(--font-plus-jakarta-sans), system-ui, sans-serif;
@@ -50,6 +70,8 @@
   --radius-md: 0px;
   /* Buttons and form fields are softly rounded. */
   --radius-button: 0.625rem;
+  /* Admin cards. */
+  --radius-card: 1rem;
 
   /* Type scale (1.25 ratio on a 16px base) */
   --text-display: clamp(2.5rem, 1.7rem + 3.4vw, 4.5rem);
@@ -292,6 +314,69 @@ p {
 /* The page behind a modal dialog does not scroll. */
 html:has(dialog[open]) {
   overflow: hidden;
+}
+
+/* Focus rings on the navy sidebar and drawer are brass (enamel would vanish on navy). */
+.on-navy :focus-visible,
+.drawer-left :focus-visible {
+  outline-color: var(--brass);
+  outline-offset: 2px;
+}
+
+/* Admin menu drawer (phone): the same native-dialog pattern as the cart drawer, sliding in from the left on navy. */
+.drawer-left {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(18.75rem, 86vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(180deg, var(--navy), var(--navy-deep));
+  color: #fff;
+  translate: -100% 0;
+  transition:
+    translate var(--dur-base) var(--ease-in),
+    display var(--dur-base) allow-discrete,
+    overlay var(--dur-base) allow-discrete;
+}
+.drawer-left[open] {
+  translate: 0 0;
+  transition:
+    translate var(--dur-slow) var(--ease-out),
+    display var(--dur-slow) allow-discrete,
+    overlay var(--dur-slow) allow-discrete;
+}
+.drawer-left::backdrop {
+  background: rgb(14 29 56 / 0.5);
+  opacity: 0;
+  transition:
+    opacity var(--dur-base) var(--ease-in),
+    display var(--dur-base) allow-discrete,
+    overlay var(--dur-base) allow-discrete;
+}
+.drawer-left[open]::backdrop {
+  opacity: 1;
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    display var(--dur-slow) allow-discrete,
+    overlay var(--dur-slow) allow-discrete;
+}
+@starting-style {
+  .drawer-left[open] {
+    translate: -100% 0;
+  }
+  .drawer-left[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-left,
+  .drawer-left::backdrop {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Success mark: the check draws itself. */

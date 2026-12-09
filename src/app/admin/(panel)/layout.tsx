@@ -1,7 +1,8 @@
 import { Suspense, type ReactNode } from "react";
-import { AdminTopBar } from "@/components/admin/admin-topbar";
+import { AdminShell } from "@/components/admin/admin-shell";
 import { LoadingMark } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin/auth";
+import { getShellCounts } from "@/lib/admin/shell-counts";
 import { signOut } from "./actions";
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
@@ -15,11 +16,12 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
 async function Shell({ children }: { children: ReactNode }) {
   // Second gate (the proxy is the first). Server Actions and RLS check again.
   const admin = await requireAdmin();
+  // Started here but not awaited: the sidebar numbers appear when ready and never hold up the page.
+  const counts = getShellCounts();
 
   return (
-    <>
-      <AdminTopBar email={admin.email} signOut={signOut} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8">{children}</main>
-    </>
+    <AdminShell email={admin.email} signOut={signOut} counts={counts}>
+      {children}
+    </AdminShell>
   );
 }

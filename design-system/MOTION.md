@@ -68,3 +68,8 @@ Adopted at the owner's request, with the same guardrails (transform and opacity 
 - **Buttons** are softly rounded (`--radius-button`, 0.625rem, also used by inputs) with a gentle gradient and shadow. Hover lifts 1px; press still scales to 0.98.
 - **Loading mark** (`Spinner`, `Busy`, `LoadingMark` in `src/components/ui.tsx`): the logo's gold swoosh and leaf orbit a tiny pot. It loops while something is loading, so it is the second exception to "no looping animation" after the shimmer. Under reduced motion it holds still.
 - **Scroll effects**, all CSS (scroll and view timelines), no JavaScript: a leaf-to-gold progress bar along the top, a shadow under the fixed header, and sections, headings, forms and panels that rise into place as they enter. Table rows settle in one after another. The cart and checkout (`data-no-fx`) and anything already using `Reveal` are left out. Browsers without scroll timelines show everything as before.
+
+## Added later: admin shell
+
+- **Phone menu** (`.drawer-left`, a native `<dialog>`): slides in from the left, 500ms ease-out in and 300ms ease-in out, with the backdrop fading, the same pattern as the cart drawer. Transform and opacity only. Reduced motion: effectively instant.
+- Nothing else in the shell moves. Links change colour in 150ms.
