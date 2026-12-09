@@ -73,3 +73,14 @@ The first draft was cream background, serif headlines and a clay accent, which i
 
 - Phase B added the Efuabless logo (`public/brand/efuabless-logo.webp`, header and footer). The shop name "Efuabless Pot & Pan" is set once in `src/config/site.ts` and read everywhere, including SMS text.
 - Final photography direction once sample product photos exist.
+
+## Admin (shop manager)
+
+Added in the admin redesign, phase A (frame only; each page is restyled in a later phase). The storefront does not use any of this.
+
+- **Layout.** Navy sidebar (`--navy` to `--navy-deep`, 16.5rem) from 1100px; an icon rail (4.75rem, labels kept for screen readers) from 760px to 1099px; below 760px a bottom tab bar (Overview, Orders, Products, Stock, More) and a slide-in menu. The workspace is `--porcelain` with white cards, fluid up to 97.5rem.
+- **Colour.** Added tokens: `--porcelain`, `--navy`, `--navy-deep`, `--on-navy-muted` and tints (`--enamel-tint`, `--brass-tint`, `--leaf-tint`, `--pepper-tint`) with `--brass-deep` for words on brass. Text pairs used for words all reach WCAG AA. Brass is the active-page marker and the count pill, never words on white.
+- **Logo.** The logo is dark green, so on navy it sits on a white plate; the rail shows the 192px icon instead.
+- **Shape.** The admin uses `--radius-card` (1rem) for cards and 0.625rem (`--radius-button`) for controls and links. This is deliberate: the "square corners" rule above is for the storefront.
+- **Focus.** Rings are enamel on light and brass on navy (`.on-navy`, `.drawer-left`).
+- **Numbers in the shell** (orders to prepare, needs attention, low or out of stock) come from the existing `admin_dashboard()` function and one product count (`src/lib/admin/shell-counts.ts`). They load after the page and show nothing if they cannot be read.
