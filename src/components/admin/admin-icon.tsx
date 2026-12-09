@@ -103,6 +103,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
   ),
   right: <path d="m9 6 6 6-6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
 };
 
 /** A small line icon. Decoration only: the text next to it carries the meaning, so it is hidden from screen readers. */

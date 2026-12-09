@@ -67,7 +67,7 @@ export function OrderActions({
           <summary className={`${buttonClass("danger", "w-full")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
             {ACTION_LABEL[to]}
           </summary>
-          <form action={action} className="fade-up mt-3 flex flex-col gap-3 rounded-md border border-pepper bg-surface p-4">
+          <form action={action} className="fade-up mt-3 flex flex-col gap-3 rounded-2xl border border-pepper bg-pepper-tint p-4">
             <input type="hidden" name="id" value={id} />
             <input type="hidden" name="to" value={to} />
             <p className="text-sm">

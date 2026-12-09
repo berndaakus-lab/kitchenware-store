@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderActions, OrderNotesForm } from "@/components/admin/order-actions";
 import { MessagesToggle } from "@/components/admin/messages-toggle";
-import { Badge, PageHeader, buttonClass } from "@/components/ui";
+import { Chip, Fact, OrderStepper, Panel } from "@/components/admin/admin-ui";
+import { PageHeader, buttonClass } from "@/components/ui";
+import { orderStepIndex } from "@/lib/admin/orders";
 import { formatDateTime, statusTone } from "@/lib/admin/format";
 import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/orders/status";
@@ -97,34 +99,40 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
   return (
     <>
       <PageHeader title={o.order_number}>
-        <Link href="/admin/orders" className={buttonClass("ghost")}>
+        <Link href="/admin/orders" className={buttonClass("secondary")}>
           All orders
         </Link>
       </PageHeader>
 
-      <p className="-mt-3 mb-6 flex flex-wrap items-center gap-3 text-sm text-ink-muted">
-        <Badge tone={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Badge>
+      <p className="-mt-3 mb-5 flex flex-wrap items-center gap-3 text-sm text-ink-muted">
+        <Chip tone={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status]}</Chip>
         Placed {formatDateTime(o.created_at)}
       </p>
 
       {o.needs_attention ? (
-        <div role="alert" className="mb-6 max-w-2xl rounded-md border border-pepper bg-surface p-4">
-          <p className="font-medium text-pepper">This order needs your attention</p>
+        <div role="alert" className="mb-5 rounded-2xl border border-pepper bg-pepper-tint p-4">
+          <p className="font-semibold text-pepper">This order needs your attention</p>
           <p className="mt-1 whitespace-pre-line text-sm">{o.admin_note ?? "Check the payments below."}</p>
         </div>
       ) : null}
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
-        {/* On a phone the next step comes first, above the details. */}
-        <section aria-labelledby="actions-heading" className="lg:col-start-2 lg:row-start-1">
-          <h2 id="actions-heading" className="mb-3 text-heading">Next step</h2>
-          <OrderActions id={o.id} status={o.status} paymentStatus={o.payment_status} dispatchDetails={o.dispatch_details} />
-        </section>
+      {orderStepIndex(o.status) >= 0 ? (
+        <Panel className="mb-5">
+          <OrderStepper status={o.status} />
+        </Panel>
+      ) : null}
 
-        <div className="flex min-w-0 flex-col gap-10 lg:col-start-1 lg:row-start-1">
-          <section aria-labelledby="customer-heading">
-            <h2 id="customer-heading" className="text-heading">Customer</h2>
-            <p className="mt-3 font-medium">{o.customer_name}</p>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        {/* On a phone the next step comes first, above the details. */}
+        <div className="lg:col-start-2 lg:row-start-1">
+          <Panel id="actions" title="Next step" className="lg:sticky lg:top-24">
+            <OrderActions id={o.id} status={o.status} paymentStatus={o.payment_status} dispatchDetails={o.dispatch_details} />
+          </Panel>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
+          <Panel id="customer" title="Customer">
+            <p className="font-medium">{o.customer_name}</p>
             <p className="text-sm tabular-nums">{o.customer_phone}</p>
             {o.customer_email ? <p className="break-all text-sm">{o.customer_email}</p> : null}
             <div className="mt-3 flex flex-wrap gap-2">
@@ -132,25 +140,17 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
               <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>WhatsApp</a>
               <Link href={`/admin/customers/${o.id}`} className={buttonClass("ghost")}>Order history</Link>
             </div>
-            <dl className="mt-5 grid gap-1 text-sm sm:grid-cols-[8rem_1fr] sm:gap-y-3">
-              <dt className="text-ink-muted">Deliver to</dt>
-              <dd className="whitespace-pre-line">{o.delivery_address}</dd>
-              <dt className="text-ink-muted">Method</dt>
-              <dd>{o.delivery_zone_name}</dd>
-              {o.delivery_instructions ? (
-                <>
-                  <dt className="text-ink-muted">Their notes</dt>
-                  <dd className="whitespace-pre-line">{o.delivery_instructions}</dd>
-                </>
-              ) : null}
+            <dl className="mt-5 grid gap-3 border-t border-line pt-4">
+              <Fact label="Deliver to">{o.delivery_address}</Fact>
+              <Fact label="Method">{o.delivery_zone_name}</Fact>
+              {o.delivery_instructions ? <Fact label="Their notes">{o.delivery_instructions}</Fact> : null}
             </dl>
-          </section>
+          </Panel>
 
-          <section aria-labelledby="items-heading">
-            <h2 id="items-heading" className="text-heading">Items</h2>
-            <ul className="mt-3 divide-y divide-line border-y border-line">
+          <Panel id="items" title="Items">
+            <ul className="-mx-1 divide-y divide-line">
               {o.items.map((i) => (
-                <li key={i.id} className="flex items-baseline justify-between gap-4 py-3">
+                <li key={i.id} className="flex items-baseline justify-between gap-4 px-1 py-3">
                   <div>
                     <p className="font-medium">
                       {i.quantity} × {i.product_name}
@@ -164,31 +164,34 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
                 </li>
               ))}
             </ul>
-            {o.delivery_fee_minor > 0 ? (
-              <p className="mt-3 flex justify-between text-sm">
-                <span className="text-ink-muted">Delivery</span>
-                <span className="tabular-nums">{formatMoney(o.delivery_fee_minor)}</span>
+            <div className="mt-2 grid gap-2 border-t border-line pt-4">
+              {o.delivery_fee_minor > 0 ? (
+                <p className="flex justify-between text-sm">
+                  <span className="text-ink-muted">Delivery</span>
+                  <span className="tabular-nums">{formatMoney(o.delivery_fee_minor)}</span>
+                </p>
+              ) : null}
+              <p className="flex items-baseline justify-between">
+                <span className="font-medium">Total</span>
+                <span className="text-xl font-bold tabular-nums">{formatMoney(o.total_minor)}</span>
               </p>
-            ) : null}
-            <p className="mt-3 flex items-baseline justify-between">
-              <span className="font-medium">Total</span>
-              <span className="font-semibold text-heading tabular-nums">{formatMoney(o.total_minor)}</span>
-            </p>
-          </section>
+            </div>
+          </Panel>
 
-          <section aria-labelledby="payments-heading">
-            <h2 id="payments-heading" className="text-heading">Payments</h2>
+          <Panel id="payments" title="Payments">
             {payments.length === 0 ? (
-              <p className="mt-3 text-sm text-ink-muted">The customer hasn’t started paying yet.</p>
+              <p className="text-sm text-ink-muted">The customer hasn’t started paying yet.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-line border-y border-line text-sm">
+              <ul className="-mx-1 divide-y divide-line text-sm">
                 {payments.map((p) => (
-                  <li key={p.id} className="py-3">
-                    <p className="flex justify-between gap-4">
-                      <span className="font-medium">{PAYMENT_LABEL[p.status] ?? p.status}</span>
-                      <span className="tabular-nums">{formatMoney(p.amount_minor)}</span>
+                  <li key={p.id} className="px-1 py-3">
+                    <p className="flex items-center justify-between gap-4">
+                      <Chip tone={p.status === "success" ? "good" : p.status === "failed" ? "warn" : "neutral"}>
+                        {PAYMENT_LABEL[p.status] ?? p.status}
+                      </Chip>
+                      <span className="font-medium tabular-nums">{formatMoney(p.amount_minor)}</span>
                     </p>
-                    <p className="break-all text-ink-muted">
+                    <p className="mt-1 break-all text-ink-muted">
                       {p.reference} · {formatDateTime(p.created_at)}
                     </p>
                     {p.gateway_response ? <p className="text-ink-muted">{p.gateway_response}</p> : null}
@@ -196,13 +199,13 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
                 ))}
               </ul>
             )}
-          </section>
+          </Panel>
 
-          <section aria-labelledby="history-heading">
-            <h2 id="history-heading" className="text-heading">History</h2>
-            <ol className="mt-3 divide-y divide-line border-y border-line text-sm">
+          <Panel id="history" title="History">
+            <ol className="relative ml-2 grid gap-4 border-l-2 border-line pl-5 text-sm">
               {events.map((e) => (
-                <li key={e.id} className="py-3">
+                <li key={e.id} className="relative">
+                  <span aria-hidden="true" className="absolute -left-[1.6875rem] top-1.5 size-2.5 rounded-full bg-enamel ring-4 ring-paper" />
                   <p className="font-medium">{e.from_status ? ORDER_STATUS_LABEL[e.to_status] : "Order placed"}</p>
                   <p className="text-ink-muted">
                     {formatDateTime(e.created_at)} · {e.actor_id ? "by you or your staff" : "automatic"}
@@ -211,26 +214,27 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
                 </li>
               ))}
             </ol>
-          </section>
+          </Panel>
 
-          <section aria-labelledby="messages-heading">
-            <h2 id="messages-heading" className="text-heading">Messages</h2>
+          <Panel id="messages" title="Messages">
             {!o.notify ? (
-              <p className="mt-3 text-sm text-ink-muted">The customer asked for no messages about this order.</p>
+              <p className="mb-3 text-sm text-ink-muted">The customer asked for no messages about this order.</p>
             ) : null}
             {messages.length === 0 ? (
-              <p className="mt-3 text-sm text-ink-muted">Nothing queued for this order.</p>
+              <p className="text-sm text-ink-muted">Nothing queued for this order.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-line border-y border-line text-sm">
+              <ul className="-mx-1 divide-y divide-line text-sm">
                 {messages.map((m) => (
-                  <li key={m.id} className="py-3">
-                    <p className="flex justify-between gap-4">
+                  <li key={m.id} className="px-1 py-3">
+                    <p className="flex items-center justify-between gap-4">
                       <span className="font-medium">
                         {MESSAGE_LABEL[m.template] ?? m.template} · {m.channel === "sms" ? "SMS" : "WhatsApp"}
                       </span>
-                      <span className={`shrink-0 ${m.status === "failed" ? "text-pepper" : "text-ink-muted"}`}>{SEND_LABEL[m.status]}</span>
+                      <span className="shrink-0">
+                        <Chip tone={m.status === "failed" ? "warn" : m.status === "sent" ? "good" : "neutral"}>{SEND_LABEL[m.status]}</Chip>
+                      </span>
                     </p>
-                    <p className="break-words text-ink-muted">
+                    <p className="mt-1 break-words text-ink-muted">
                       {formatDateTime(m.sent_at ?? (m.status === "pending" ? m.scheduled_at : m.created_at))}
                       {m.attempts > 1 ? ` · ${m.attempts} attempts` : ""}
                       {m.last_error ? ` · ${m.last_error}` : ""}
@@ -242,12 +246,11 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
             <div className="mt-3">
               <MessagesToggle phone={o.customer_phone} stopped={Boolean(optOut.data)} />
             </div>
-          </section>
+          </Panel>
 
-          <section aria-labelledby="notes-heading">
-            <h2 id="notes-heading" className="mb-3 text-heading">Notes</h2>
+          <Panel id="notes" title="Notes">
             <OrderNotesForm id={o.id} adminNote={o.admin_note} dispatchDetails={o.dispatch_details} needsAttention={o.needs_attention} />
-          </section>
+          </Panel>
         </div>
       </div>
     </>

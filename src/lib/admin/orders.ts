@@ -43,6 +43,20 @@ export const ORDER_VIEWS = {
 
 export type OrderView = keyof typeof ORDER_VIEWS;
 
+/** The happy path an order follows, in order. Cancelled and refunded orders are off this path. */
+export const ORDER_STEPS = [
+  { status: "pending_payment", label: "Placed" },
+  { status: "paid", label: "Paid" },
+  { status: "processing", label: "Preparing" },
+  { status: "dispatched", label: "On its way" },
+  { status: "delivered", label: "Delivered" },
+] as const satisfies readonly { status: OrderStatus; label: string }[];
+
+/** Where an order is on the happy path (0 to 4), or -1 if it was cancelled or refunded. */
+export function orderStepIndex(status: OrderStatus): number {
+  return ORDER_STEPS.findIndex((s) => s.status === status);
+}
+
 export function parseOrderView(raw: string): OrderView {
   return Object.hasOwn(ORDER_VIEWS, raw) ? (raw as OrderView) : "fulfil";
 }
