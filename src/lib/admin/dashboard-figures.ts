@@ -38,3 +38,51 @@ export function stockSegments({ live, low, out }: StockCounts) {
     ] as const,
   };
 }
+
+export type Change = { kind: "none" } | { kind: "flat" } | { kind: "up" | "down"; percent: number };
+
+/** How much `current` differs from `previous`, as a whole percent. With nothing earlier to compare, says so instead of inventing a figure. */
+export function percentChange(current: number, previous: number): Change {
+  if (!(previous > 0)) return { kind: "none" };
+  const percent = Math.round(((current - previous) / previous) * 100);
+  if (percent === 0) return { kind: "flat" };
+  return { kind: percent > 0 ? "up" : "down", percent: Math.abs(percent) };
+}
+
+/** The words for a change chip, e.g. "Up 12% on last week". */
+export function changeLabel(change: Change, against: string): string {
+  if (change.kind === "none") return "No earlier figure to compare";
+  if (change.kind === "flat") return `Same as ${against}`;
+  return `${change.kind === "up" ? "Up" : "Down"} ${change.percent}% on ${against}`;
+}
+
+/**
+ * Turns daily values into the outline and fill of an area chart drawn in a `width` by `height` box, oldest
+ * value on the left. A flat line of zeros sits on the baseline.
+ */
+export function trendPaths(values: readonly number[], width: number, height: number, pad = 4) {
+  const max = Math.max(...values, 0);
+  const inner = height - pad * 2;
+  const step = values.length > 1 ? width / (values.length - 1) : 0;
+  const pts = values.map((v, i) => ({
+    x: values.length > 1 ? i * step : width / 2,
+    y: max > 0 ? pad + inner - (v / max) * inner : pad + inner,
+  }));
+  const f = (n: number) => Math.round(n * 10) / 10;
+  const line = pts.map((p, i) => `${i === 0 ? "M" : "L"}${f(p.x)} ${f(p.y)}`).join(" ");
+  const area = pts.length ? `${line} L${f(pts[pts.length - 1].x)} ${height} L${f(pts[0].x)} ${height} Z` : "";
+  return { line, area, max };
+}
+
+const ACTIVITY_TEXT: Record<string, string> = {
+  pending_payment: "Order placed",
+  paid: "Payment received",
+  processing: "Being prepared",
+  dispatched: "Sent out",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+  refunded: "Refunded",
+};
+
+/** What an order event reads as in the activity feed. */
+export const activityText = (toStatus: string) => ACTIVITY_TEXT[toStatus] ?? toStatus;

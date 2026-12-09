@@ -8,7 +8,9 @@ import {
   StockHealth,
 } from "@/components/admin/dashboard-parts";
 import { PageHeader, buttonClass } from "@/components/ui";
-import { dailyPace } from "@/lib/admin/dashboard-figures";
+import { ActivityFeed, BestSellers, ChangeChip, SalesTrend, parseRange } from "@/components/admin/chart-parts";
+import { getBestSellers, getRecentActivity, getSalesChange, getSalesDaily } from "@/lib/admin/dashboard-charts";
+import { dailyPace, percentChange } from "@/lib/admin/dashboard-figures";
 import { formatDateTime, statusTone } from "@/lib/admin/format";
 import { LOW_STOCK_THRESHOLD } from "@/lib/admin/types";
 import { formatMoney } from "@/lib/money";
@@ -42,13 +44,16 @@ type RecentOrder = {
 
 type LowStockRow = { id: string; name: string; sku: string | null; stock_quantity: number };
 
-export default async function AdminOverviewPage() {
+export default async function AdminOverviewPage({ searchParams }: PageProps<"/admin">) {
+  const sp = await searchParams;
+  const range = parseRange(Array.isArray(sp.range) ? sp.range[0] : sp.range);
   const supabase = await createClient();
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
 
   // Same reads as before, plus the five newest orders and the products running lowest. All read-only, all under
-  // the signed-in admin's session.
-  const [figures, live, drafts, outOfStock, lowStock, recent, lowest] = await Promise.all([
+  // the signed-in admin's session. The chart figures come from read-only database functions; if one is missing
+  // or fails, its card is simply left out.
+  const [figures, live, drafts, outOfStock, lowStock, recent, lowest, daily, change, sellers, activity] = await Promise.all([
     supabase.rpc("admin_dashboard"),
     count(supabase.from("products").select("id", { count: "exact", head: true }).eq("status", "active")),
     count(supabase.from("products").select("id", { count: "exact", head: true }).eq("status", "draft")),
@@ -75,6 +80,10 @@ export default async function AdminOverviewPage() {
       .order("stock_quantity")
       .order("name")
       .limit(5),
+    getSalesDaily(supabase, range),
+    getSalesChange(supabase),
+    getBestSellers(supabase, range),
+    getRecentActivity(supabase),
   ]);
   if (figures.error) console.error("Dashboard figures failed", figures.error);
   if (recent.error) console.error("Recent orders failed", recent.error);
@@ -107,14 +116,29 @@ export default async function AdminOverviewPage() {
         <div className="grid gap-4 sm:gap-5">
           <section aria-labelledby="sales-heading" className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[640px]:gap-5 min-[1100px]:grid-cols-4">
             <h2 id="sales-heading" className="sr-only">Sales</h2>
-            <StatCard index={0} icon="trend" label="Sales today" value={formatMoney(Number(d.sales_today_minor))} note="Money received today" />
-            <StatCard index={1} icon="card" label="Last 7 days" value={formatMoney(Number(d.sales_7d_minor))} note="Money received this week" />
+            <StatCard
+              index={0}
+              icon="trend"
+              label="Sales today"
+              value={formatMoney(Number(d.sales_today_minor))}
+              note="Money received today"
+              change={change ? <ChangeChip change={percentChange(Number(d.sales_today_minor), change.prev_today_minor)} against="this time last week" /> : null}
+            />
+            <StatCard
+              index={1}
+              icon="card"
+              label="Last 7 days"
+              value={formatMoney(Number(d.sales_7d_minor))}
+              note="Money received this week"
+              change={change ? <ChangeChip change={percentChange(Number(d.sales_7d_minor), change.prev_7d_minor)} against="the 7 days before" /> : null}
+            />
             <StatCard
               index={2}
               icon="stock"
               label="Last 30 days"
               value={formatMoney(Number(d.sales_30d_minor))}
               note={`${paid} paid ${paid === 1 ? "order" : "orders"}`}
+              change={change ? <ChangeChip change={percentChange(Number(d.sales_30d_minor), change.prev_30d_minor)} against="the 30 days before" /> : null}
             />
             <StatCard index={3} icon="users" label="Customers" value={String(Number(d.customers))} note="Phone numbers that have ordered" />
           </section>
@@ -144,6 +168,7 @@ export default async function AdminOverviewPage() {
 
       <div className="mt-4 grid gap-4 sm:mt-5 sm:gap-5 min-[1100px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="grid content-start gap-4 sm:gap-5">
+          {daily ? <SalesTrend rows={daily} range={range} /> : null}
           {d ? (
             <Card
               index={2}
@@ -194,6 +219,8 @@ export default async function AdminOverviewPage() {
             <StockHealth counts={{ live, low: lowStock, out: outOfStock }} />
           </Card>
 
+          {sellers ? <BestSellers rows={sellers} range={range} /> : null}
+
           <Card
             index={3}
             title="Needs restocking"
@@ -222,6 +249,8 @@ export default async function AdminOverviewPage() {
               </ul>
             )}
           </Card>
+
+          {activity ? <ActivityFeed rows={activity} /> : null}
         </div>
       </div>
     </>

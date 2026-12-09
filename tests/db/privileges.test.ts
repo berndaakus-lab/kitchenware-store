@@ -8,8 +8,13 @@ const ANON_FUNCTIONS = ["best_sellers", "catalogue_list", "is_admin"];
 const CUSTOMER_FUNCTIONS = [
   ...ANON_FUNCTIONS,
   "adjust_stock",
+  "admin_best_sellers",
   "admin_customers",
   "admin_dashboard",
+  "admin_recent_activity",
+  "admin_recent_stock_changes",
+  "admin_sales_change",
+  "admin_sales_daily",
   "admin_set_opt_out",
   "admin_set_order_status",
   "admin_update_order",
