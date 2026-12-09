@@ -14,7 +14,13 @@ export type IconName =
   | "menu"
   | "shop"
   | "out"
-  | "x";
+  | "x"
+  | "trend"
+  | "card"
+  | "stock"
+  | "alert"
+  | "right"
+  | "plus";
 
 /** Which count (if any) is shown next to a link. */
 export type CountKey = "orders" | "stock" | "attention";
