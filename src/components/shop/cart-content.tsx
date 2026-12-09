@@ -21,7 +21,7 @@ export function CartContent({ enabled = true, onNavigate, showBrowseLink = true 
   if (!hydrated) {
     return (
       <div aria-busy="true" className="border-t border-line pt-4">
-        <div className="skeleton h-20 rounded-md" />
+        <div className="skeleton h-20 rounded-xl" />
       </div>
     );
   }
@@ -44,11 +44,11 @@ export function CartContent({ enabled = true, onNavigate, showBrowseLink = true 
 
   return (
     <div className="flex min-h-0 flex-col">
-      <ul className="border-t border-line">
+      <ul className="space-y-3">
         {lines.map((l) => {
           const unavailable = l.state === "unavailable";
           return (
-            <li key={l.productId} className="fade-up grid grid-cols-[4.5rem_1fr] gap-x-4 border-b border-line py-4">
+            <li key={l.productId} className="fade-up grid grid-cols-[4.5rem_1fr] gap-x-4 rounded-2xl border border-line bg-paper p-3 shadow-sm">
               <ProductImage src={l.image} alt="" sizes="72px" ratio="aspect-square" className={unavailable ? "opacity-60" : ""} />
               <div className="min-w-0">
                 <div className="flex items-baseline justify-between gap-3">

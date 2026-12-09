@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { availabilityOf, type ProductSummary } from "@/lib/catalogue/types";
+import { availabilityOf, isReduced, type ProductSummary } from "@/lib/catalogue/types";
 import { Price } from "./price";
 import { ProductImage } from "./product-image";
 import { Reveal } from "./reveal";
@@ -11,7 +11,12 @@ export function ProductTile({ product, priority = false, sizes }: { product: Pro
   return (
     <article className="group">
       <Link href={`/products/${product.slug}`} className="block">
-        <div className={stock.purchasable ? "" : "opacity-70"}>
+        <div className={`relative transition-transform duration-[var(--dur-base)] ease-[var(--ease-out)] group-hover:-translate-y-1 ${stock.purchasable ? "" : "opacity-70"}`}>
+          {isReduced(product) ? (
+            <span className="absolute left-3 top-3 z-10 rounded-full bg-pepper px-2.5 py-1 text-xs font-semibold text-on-enamel shadow-sm">
+              Save {Math.round(((product.compareAtMinor! - product.priceMinor) / product.compareAtMinor!) * 100)}%
+            </span>
+          ) : null}
           <ProductImage
             src={product.coverUrl}
             // The name is already in the link; only a description that adds something is read out too.
@@ -19,6 +24,7 @@ export function ProductTile({ product, priority = false, sizes }: { product: Pro
             sizes={sizes ?? "(min-width: 1024px) 22vw, (min-width: 640px) 33vw, 50vw"}
             priority={priority}
             imageClassName="zoom-img"
+            className="ring-1 ring-line transition-shadow duration-[var(--dur-base)] group-hover:shadow-lg"
           />
         </div>
         <h3 className="mt-3 font-sans text-base font-medium leading-snug group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">

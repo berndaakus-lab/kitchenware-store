@@ -25,7 +25,7 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
   }, [state, refresh]);
 
   if (!hydrated) {
-    return <div aria-busy="true" className="skeleton h-64 rounded-md" />;
+    return <div aria-busy="true" className="skeleton h-64 rounded-xl" />;
   }
 
   const ok = lines.filter((l) => l.state === "ok");
@@ -53,7 +53,7 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
     <div className="grid gap-10 lg:grid-cols-[1fr_24rem] lg:gap-14">
       {/* Summary comes first in the page so a phone shows what is being bought; on wide screens it sits at the right. */}
       <aside aria-label="Order summary" className="lg:col-start-2 lg:row-start-1">
-        <div className="rounded-md bg-surface p-5 lg:sticky lg:top-6">
+        <div className="rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6 lg:sticky lg:top-24">
           <h2 className="text-heading">Your order</h2>
           <ul className="mt-4 divide-y divide-line border-y border-line">
             {lines.map((l) => (
@@ -101,7 +101,7 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
       <form action={action} noValidate className="grid gap-6 lg:col-start-1 lg:row-start-1">
         <h2 className="sr-only">Your details</h2>
         {state.status === "error" && state.message ? (
-          <p role="alert" className="rounded-md border border-pepper px-4 py-3 text-sm text-pepper">
+          <p role="alert" className="rounded-2xl border border-pepper px-4 py-3 text-sm text-pepper">
             {state.message}
           </p>
         ) : null}
@@ -156,7 +156,7 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
               return (
                 <label
                   key={z.id}
-                  className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-md border px-4 py-3 transition-colors duration-[var(--dur-quick)] ${
+                  className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition-colors duration-[var(--dur-quick)] ${
                     z.id === zoneId ? "border-enamel bg-surface" : "border-line-strong"
                   }`}
                 >

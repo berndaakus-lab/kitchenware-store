@@ -18,7 +18,7 @@ const SORT_LABELS: Record<string, string> = {
 };
 
 const control =
-  "block min-h-11 w-full rounded-button border border-line-strong bg-surface px-3 text-base text-ink";
+  "block min-h-11 w-full rounded-button border border-line-strong bg-paper px-3 text-base text-ink";
 
 function FilterForm({
   idPrefix,
@@ -145,23 +145,24 @@ export async function Listing({
 
   return (
     <div className="grid gap-8 lg:grid-cols-[15rem_1fr] lg:gap-12">
-      <aside aria-label="Filters">
-        <details className="rounded-md border border-line-strong bg-surface lg:hidden">
-          <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium">
+      <aside aria-label="Filters" className="lg:self-start">
+        <details className="rounded-2xl border border-line bg-paper shadow-sm lg:hidden">
+          <summary className="flex min-h-12 cursor-pointer items-center px-5 text-sm font-semibold">
             Search, filter and sort{filtered ? " (active)" : ""}
           </summary>
           <div className="border-t border-line p-4">
             <FilterForm idPrefix="m" params={params} categories={categories} action={basePath} fixedCategory={isFixed} />
           </div>
         </details>
-        <div className="hidden lg:block">
+        <div className="hidden rounded-3xl border border-line bg-paper p-5 shadow-sm lg:sticky lg:top-24 lg:block">
+          <h2 className="mb-4 font-sans text-base font-semibold">Filter and sort</h2>
           <FilterForm idPrefix="d" params={params} categories={categories} action={basePath} fixedCategory={isFixed} />
         </div>
       </aside>
 
       <section aria-labelledby="results-heading">
         <h2 id="results-heading" className="sr-only">Results</h2>
-        <p className="mb-6 text-sm text-ink-muted tabular-nums" role="status">{summary}</p>
+        <p className="mb-6 inline-flex rounded-full bg-surface px-4 py-1.5 text-sm font-medium text-ink-muted tabular-nums" role="status">{summary}</p>
 
         {result.items.length > 0 ? (
           <>
@@ -211,11 +212,11 @@ export function ListingFallback() {
   return (
     <div className="grid gap-8 lg:grid-cols-[15rem_1fr] lg:gap-12" aria-busy="true">
       <div className="lg:col-span-2"><LoadingMark compact label="Loading products…" /></div>
-      <div className="skeleton h-11 rounded-md lg:h-64" />
+      <div className="skeleton h-11 rounded-xl lg:h-64" />
       <ul className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
         {Array.from({ length: 8 }, (_, i) => (
           <li key={i}>
-            <div className="skeleton aspect-[4/5] rounded-md" />
+            <div className="skeleton aspect-[4/5] rounded-xl" />
             <div className="skeleton mt-3 h-4 w-3/4 rounded-sm" />
             <div className="skeleton mt-2 h-4 w-1/3 rounded-sm" />
           </li>

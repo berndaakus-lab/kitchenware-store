@@ -19,7 +19,7 @@ export function FormSkeleton() {
   return (
     <div aria-busy="true">
       <LoadingMark compact />
-      <div className="skeleton h-56 rounded-md" />
+      <div className="skeleton h-56 rounded-xl" />
     </div>
   );
 }
