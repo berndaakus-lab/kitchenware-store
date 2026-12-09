@@ -11,6 +11,9 @@ export const LIMITS = {
   paymentCheck: [90, 600],
   signIn: [10, 600],
   signInVisitor: [40, 600],
+  /** Per account, from anywhere: stops guessing one password from many addresses. */
+  signInAccount: [20, 3600],
+  adminSignInAccount: [10, 3600],
   signUp: [6, 3600],
   email: [5, 3600],
   newsletter: [5, 3600],

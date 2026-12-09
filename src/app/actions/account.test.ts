@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("@/lib/env", () => ({ hasPublicSupabaseEnv: () => true }));
-const allow = vi.hoisted(() => vi.fn(async () => true));
+const allow = vi.hoisted(() => vi.fn<(name: string, subject?: string) => Promise<boolean>>(async () => true));
 vi.mock("@/lib/rate-limit", () => ({ allow, visitor: async () => "203.0.113.7" }));
 
 let userId: string | null = null;
@@ -55,6 +55,15 @@ describe("rate limits", () => {
     expect(auth.signUp).not.toHaveBeenCalled();
     expect(auth.signInWithPassword).not.toHaveBeenCalled();
     expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
+    allow.mockResolvedValue(true);
+  });
+
+  it("locks one account after too many tries from any address", async () => {
+    allow.mockImplementation(async (name) => name !== "signInAccount");
+    const state = await signIn(idleAccountState, form({ email: " Ama@Example.com ", password: "guess" }));
+    expect(state.message).toContain("Too many attempts");
+    expect(allow).toHaveBeenCalledWith("signInAccount", "ama@example.com");
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
     allow.mockResolvedValue(true);
   });
 });

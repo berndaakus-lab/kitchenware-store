@@ -1,9 +1,11 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeAdminNext } from "@/lib/admin/auth";
 import { errorState, formValues, type FormState } from "@/lib/admin/form-state";
+import { adminClockCookieOptions, ADMIN_CLOCK_COOKIE, startAdminClock } from "@/lib/admin/session-clock";
 import { allow, visitor } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,7 +23,12 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     return errorState("Check the highlighted fields.", errors, { email: values.email ?? "" });
   }
 
-  if (!(await allow("signInVisitor")) || !(await allow("signIn", `${parsed.data.email}|${await visitor()}`))) {
+  // Per address, per address and account, and per account from anywhere (stricter than for customers).
+  if (
+    !(await allow("signInVisitor")) ||
+    !(await allow("signIn", `${parsed.data.email}|${await visitor()}`)) ||
+    !(await allow("adminSignInAccount", parsed.data.email))
+  ) {
     return errorState("Too many attempts. Please wait a few minutes and try again.", undefined, { email: parsed.data.email });
   }
 
@@ -39,5 +46,7 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     return errorState("This account doesn't have admin access.", undefined, { email: parsed.data.email });
   }
 
+  // Starts the idle and 12-hour clock the proxy enforces on every admin request.
+  (await cookies()).set(ADMIN_CLOCK_COOKIE, startAdminClock(data.user.id, Date.now()), adminClockCookieOptions());
   redirect(safeAdminNext(values.next));
 }

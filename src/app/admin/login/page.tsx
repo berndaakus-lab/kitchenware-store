@@ -78,5 +78,17 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/admin/log
 
   if (await getAdmin()) redirect(next);
 
-  return <LoginForm next={next} />;
+  const expired = Array.isArray(params.expired) ? params.expired[0] : params.expired;
+  return (
+    <div className="flex flex-col gap-5">
+      {expired ? (
+        <Notice kind="info">
+          {expired === "limit"
+            ? "For safety, admin sign-ins end after 12 hours. Please sign in again."
+            : "You were signed out because the admin area sat idle for a while. Please sign in again."}
+        </Notice>
+      ) : null}
+      <LoginForm next={next} />
+    </div>
+  );
 }

@@ -72,7 +72,12 @@ export async function signIn(_prev: AccountState, formData: FormData): Promise<A
   if (!hasPublicSupabaseEnv()) return errorState(UNAVAILABLE, undefined, keep);
 
   // Per visitor and account together (guessing one password) and per visitor overall (trying many accounts).
-  if (!(await allow("signInVisitor")) || !(await allow("signIn", `${parsed.data.email}|${await visitor()}`))) {
+  // The third check is per account whatever the address, so guesses spread over many addresses still run out.
+  if (
+    !(await allow("signInVisitor")) ||
+    !(await allow("signIn", `${parsed.data.email}|${await visitor()}`)) ||
+    !(await allow("signInAccount", parsed.data.email))
+  ) {
     return errorState(TOO_MANY, undefined, keep);
   }
 

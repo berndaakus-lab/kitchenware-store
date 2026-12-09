@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { adminClockCookieOptions, ADMIN_CLOCK_COOKIE, checkAdminClock } from "@/lib/admin/session-clock";
 import { carryCookies, refreshSession } from "@/lib/supabase/session";
 
 const LOGIN_PATH = "/admin/login";
@@ -39,6 +40,26 @@ export async function proxy(request: NextRequest) {
       }),
     );
   }
+
+  // Idle and total-time limit. Past either one, the session is revoked and the admin signs in again.
+  const clock = checkAdminClock(request.cookies.get(ADMIN_CLOCK_COOKIE)?.value, claims.sub, Date.now());
+  if (clock.status === "expired") {
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // The cookies are cleared below either way.
+    }
+    loginUrl.searchParams.set("next", pathname);
+    loginUrl.searchParams.set("expired", clock.reason === "limit" ? "limit" : "idle");
+    const redirect = NextResponse.redirect(loginUrl);
+    for (const { name } of request.cookies.getAll()) {
+      if (/^sb-.+-auth-token/.test(name)) redirect.cookies.set(name, "", { path: "/", maxAge: 0 });
+    }
+    redirect.cookies.set(ADMIN_CLOCK_COOKIE, "", { path: "/admin", maxAge: 0 });
+    redirect.headers.set("cache-control", "no-store");
+    return redirect;
+  }
+  if (clock.renewed) response.cookies.set(ADMIN_CLOCK_COOKIE, clock.renewed, adminClockCookieOptions());
 
   return response;
 }
