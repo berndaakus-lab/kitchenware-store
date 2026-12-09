@@ -34,11 +34,11 @@ Both channels cost money per message. To use only one for customers, set `NOTIFY
 
 | Name | Body |
 |---|---|
-| `order_received` | Hi {{1}}, Kitchenware Store saved your order {{2}} ({{3}}) but it isn't paid yet. Open your order link to pay, or contact us. |
-| `payment_confirmed` | Hi {{1}}, Kitchenware Store received {{2}} for order {{3}}. Thank you, we'll start preparing it. |
-| `order_processing` | Hi {{1}}, your Kitchenware Store order {{2}} is being prepared. |
-| `order_dispatched` | Hi {{1}}, your Kitchenware Store order {{2}} is on its way. {{3}} Thank you for your order. |
-| `order_delivered` | Hi {{1}}, your Kitchenware Store order {{2}} has been delivered. Thank you for shopping with us. |
+| `order_received` | Hi {{1}}, Efuabless Pot & Pan saved your order {{2}} ({{3}}) but it isn't paid yet. Open your order link to pay, or contact us. |
+| `payment_confirmed` | Hi {{1}}, Efuabless Pot & Pan received {{2}} for order {{3}}. Thank you, we'll start preparing it. |
+| `order_processing` | Hi {{1}}, your Efuabless Pot & Pan order {{2}} is being prepared. |
+| `order_dispatched` | Hi {{1}}, your Efuabless Pot & Pan order {{2}} is on its way. {{3}} Thank you for your order. |
+| `order_delivered` | Hi {{1}}, your Efuabless Pot & Pan order {{2}} has been delivered. Thank you for shopping with us. |
 
 If your templates use another language code (for example `en_US`), set `WHATSAPP_TEMPLATE_LANGUAGE` to match.
 

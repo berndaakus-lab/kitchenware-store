@@ -142,7 +142,7 @@ export function OrderDetails({
           ) : null}
           <div className="flex items-baseline justify-between border-t border-line pt-3 text-base">
             <dt className="font-medium">Total</dt>
-            <dd className="font-display text-heading tabular-nums">{formatMoney(order.totalMinor)}</dd>
+            <dd className="font-semibold text-heading tabular-nums">{formatMoney(order.totalMinor)}</dd>
           </div>
         </dl>
         {order.deliveryFeeMinor === 0 ? (

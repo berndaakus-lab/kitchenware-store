@@ -79,7 +79,7 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
           <label htmlFor="quantity" className="mb-1.5 block text-sm font-medium">
             Quantity
           </label>
-          <div className="inline-flex items-center overflow-hidden rounded-full border border-line-strong">
+          <div className="inline-flex items-center overflow-hidden rounded-md border border-line-strong">
             <button type="button" aria-label="Decrease quantity" className={stepper} disabled={remaining === 0 || q <= 1} onClick={() => setQuantity(q - 1)}>
               <span aria-hidden="true">−</span>
             </button>

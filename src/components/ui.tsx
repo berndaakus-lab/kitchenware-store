@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
 const base =
-  "btn-motion inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50";
+  "btn-motion inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-[0.9375rem] font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-enamel text-on-enamel hover:bg-enamel-strong",
-  secondary: "border border-line-strong bg-transparent text-ink hover:bg-surface",
+  secondary: "border border-ink bg-transparent text-ink hover:bg-surface",
   danger: "border border-pepper bg-transparent text-pepper hover:bg-pepper hover:text-on-enamel",
   ghost: "text-ink hover:bg-surface",
 };
@@ -18,7 +18,7 @@ export function buttonClass(variant: ButtonVariant = "primary", extra = ""): str
 }
 
 export const inputClass =
-  "block min-h-11 w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-muted disabled:opacity-60";
+  "block min-h-11 w-full rounded-md border border-line-strong bg-paper px-3 py-2 text-base text-ink placeholder:text-ink-muted disabled:opacity-60";
 
 export function Field({
   label,

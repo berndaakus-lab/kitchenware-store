@@ -1,4 +1,4 @@
-# Motion system: Kitchenware Store
+# Motion system: Efuabless Pot & Pan
 
 Extends `MASTER.md`. Built with the `motion-design` skill (Premium archetype) alongside `frontend-design` and `ui-ux-pro-max`. Tokens live in `src/app/globals.css`; this file explains them and says which phase builds what.
 

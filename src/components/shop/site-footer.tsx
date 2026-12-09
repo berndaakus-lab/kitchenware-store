@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { getCategories } from "@/lib/catalogue/queries";
@@ -19,13 +20,20 @@ export async function SiteFooter() {
     <footer className="mt-24 border-t border-line bg-surface">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-12 sm:grid-cols-2 sm:px-8 lg:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <p className="font-display text-heading">{siteConfig.name}</p>
-          <p className="mt-2 max-w-[34ch] text-sm text-ink-muted">{siteConfig.description}</p>
+          <Image
+            src={siteConfig.logo.src}
+            alt={siteConfig.logo.alt}
+            width={siteConfig.logo.width}
+            height={siteConfig.logo.height}
+            sizes="144px"
+            className="h-16 w-auto"
+          />
+          <p className="mt-3 max-w-[34ch] text-sm text-ink-muted">{siteConfig.description}</p>
         </div>
 
         {categories.length > 0 ? (
           <nav aria-label="Footer categories">
-            <h2 className="text-base font-medium font-sans">Shop</h2>
+            <h2 className="font-sans text-base font-semibold">Shop</h2>
             <ul className="mt-2 text-sm">
               {categories.map((c) => (
                 <li key={c.id}>
@@ -40,7 +48,7 @@ export async function SiteFooter() {
 
         {hasContact || socials.length > 0 ? (
           <div>
-            <h2 className="text-base font-medium font-sans">Talk to us</h2>
+            <h2 className="font-sans text-base font-semibold">Talk to us</h2>
             <ul className="mt-2 text-sm">
               {contact.whatsapp ? (
                 <li>

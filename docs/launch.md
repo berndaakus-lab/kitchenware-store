@@ -4,7 +4,7 @@ Work through this in order. Nothing here has been done yet: it needs your accoun
 
 ## 0. Decide first
 
-- **Shop name and description.** Still the placeholder "Kitchenware Store": change `src/config/site.ts` (and the WhatsApp templates and `supabase/templates/`).
+- **Shop description.** The shop name is "Efuabless Pot & Pan" (set in `src/config/site.ts`). Create the WhatsApp templates in `docs/notifications.md` with this name (they carry it in their text), and check `supabase/templates/` and the SMS sender ID.
 - **Contact details** (`NEXT_PUBLIC_CONTACT_*`) and a **domain**.
 - **How many days** customers have to ask for a return.
 - **Paid plans.** Vercel's free Hobby plan is for non-commercial use, so a shop needs a paid Vercel plan. Supabase's free plan has no automatic backups and pauses unused projects; use a paid plan for the live shop.

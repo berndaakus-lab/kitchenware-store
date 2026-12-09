@@ -7,7 +7,7 @@ type Props = Pick<ProductSummary, "priceMinor" | "compareAtMinor"> & { large?: b
 export function Price({ priceMinor, compareAtMinor, large = false }: Props) {
   const reduced = isReduced({ priceMinor, compareAtMinor });
   return (
-    <p className={`flex flex-wrap items-baseline gap-x-2 tabular-nums ${large ? "text-heading font-display" : "text-base"}`}>
+    <p className={`flex flex-wrap items-baseline gap-x-2 tabular-nums ${large ? "text-heading font-semibold" : "text-base"}`}>
       <span className={reduced ? "text-pepper" : undefined}>
         {reduced ? <span className="sr-only">Sale price </span> : null}
         {formatMoney(priceMinor)}

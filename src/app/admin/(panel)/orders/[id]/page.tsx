@@ -172,7 +172,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
             ) : null}
             <p className="mt-3 flex items-baseline justify-between">
               <span className="font-medium">Total</span>
-              <span className="font-display text-heading tabular-nums">{formatMoney(o.total_minor)}</span>
+              <span className="font-semibold text-heading tabular-nums">{formatMoney(o.total_minor)}</span>
             </p>
           </section>
 

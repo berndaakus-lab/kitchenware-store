@@ -1,11 +1,16 @@
-// Brand name is a placeholder until the client confirms it.
+// The shop name is the one on the logo. It is used in page titles, the header and footer, legal pages,
+// the checkout consent line and SMS text, so it is set once here.
 // Currency, locale and contact details are configuration, not code: set them per environment.
 // Anything left empty is simply not shown on the site, so no placeholder numbers ever go live.
 const optional = (v: string | undefined) => (v && v.trim() ? v.trim() : null);
 
+const name = "Efuabless Pot & Pan";
+
 export const siteConfig = {
-  name: "Kitchenware Store",
+  name,
   description: "Cookware, bakeware and kitchen tools, delivered to your door.",
+  /** The logo shown in the header and footer. */
+  logo: { src: "/brand/efuabless-logo.webp", width: 1470, height: 665, alt: name },
   currency: process.env.NEXT_PUBLIC_CURRENCY ?? "GHS",
   locale: process.env.NEXT_PUBLIC_LOCALE ?? "en-GH",
   /** Country code (digits, no +) added to local phone numbers typed at checkout. */

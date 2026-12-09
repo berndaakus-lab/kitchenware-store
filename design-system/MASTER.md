@@ -1,4 +1,4 @@
-# Design system: Kitchenware Store (working name)
+# Design system: Efuabless Pot & Pan
 
 Source of truth for the visual identity. Tokens live in `src/app/globals.css`; this file explains the choices.
 Page-specific overrides, if ever needed, go in `design-system/pages/<page>.md` and win over this file.
@@ -13,28 +13,29 @@ Product-first and tactile, like a well-lit shop counter. The memorable element i
 
 | Token | Hex | Role |
 |---|---|---|
-| `paper` (limewash) | `#E9EAE4` | Page background |
-| `surface` | `#F4F5F1` | Raised areas: cart, forms, filters |
-| `ink` (cast iron) | `#22262A` | Text |
-| `ink-muted` | `#565D58` | Secondary text |
-| `line` | `#C9CBC2` | Decorative hairlines between content |
-| `line-strong` | `#767C77` | Input and control borders |
-| `enamel` | `#2F5D50` | The single action colour (buttons, links, focus) |
-| `enamel-strong` | `#244A40` | Hover and pressed |
-| `on-enamel` | `#F6F7F2` | Text on enamel |
-| `brass` | `#A98B4F` | Decoration only: rules and small marks |
-| `pepper` | `#B8402A` | Sale, low stock, errors |
+| `paper` (porcelain) | `#FFFFFF` | Page background |
+| `surface` (stone) | `#F3F2EF` | Photo plates, quiet panels, cart, forms, filters |
+| `ink` (cast iron) | `#16181D` | Text |
+| `ink-muted` | `#55595F` | Secondary text |
+| `line` | `#E6E3DD` | Decorative hairlines between content |
+| `line-strong` | `#767A80` | Input and control borders |
+| `enamel` (enamel blue) | `#1F3A68` | The single action colour (buttons, links, focus) and the brand signature |
+| `enamel-strong` | `#162B4F` | Hover and pressed |
+| `on-enamel` | `#FFFFFF` | Text on enamel |
+| `brass` (brass gold, from the logo) | `#C8A24C` | Decoration only: badges and small ornaments |
+| `pepper` | `#B3261E` | Sale, low stock, errors |
 
-Contrast on `paper` (computed): ink 12.6:1, ink-muted 5.6:1, enamel 6.2:1, pepper 4.6:1, line-strong 3.5:1. On `enamel`: on-enamel 7.0:1. `brass` is 2.7:1 and `line` is 1.4:1, so neither is used for text or for control borders. Light theme only: product photography is shot for a light surface, and a dark mode would double the testing for no customer benefit. Revisit if the client asks.
+Direction "Enamel and iron", approved in Phase A of the redesign. Contrast on `paper` (computed): ink 17.8:1, ink-muted 7.1:1, enamel 11.3:1, pepper 6.5:1, line-strong 4.3:1. On `enamel`: on-enamel 11.3:1. `brass` is about 2.3:1 on white and `line` is 1.2:1, so neither is used for text or for control borders. Ink on brass is 7.6:1, so text on a brass badge is ink. Light theme only: product photography is shot for a light surface, and a dark mode would double the testing for no customer benefit. Revisit if the client asks.
 
 Colour never carries meaning alone: sale and stock states always include text.
 
 ## Typography
 
-- **Display: Young Serif** (400). Headings and prices on feature moments. Sturdy and warm, suits kitchenware without looking like a template.
-- **UI and body: Instrument Sans.** Everything else, including product names in listings.
+- **Display: Gloock** (400). Headlines at 24px and above. High contrast and confident. Prices and totals are never set in it.
+- **UI and body: Plus Jakarta Sans.** Everything else, including product names, prices and totals (tabular figures).
+- Both faces include the cedi sign (₵). The previous pair did not, so it fell back to another face.
 - Sentence case everywhere. No all-caps labels, no single-word emphasis in headlines.
-- Scale: body 16px / 1.55; heading 22px; title fluid 28 to 40px; display fluid 40 to 72px. Line length under 70 characters for body copy.
+- Scale: body 16px / 1.55; heading 24px; title fluid 28 to 40px; display fluid 40 to 72px. Line length under 70 characters for body copy.
 - Prices use tabular numerals so columns align.
 
 ## Layout
@@ -42,7 +43,7 @@ Colour never carries meaning alone: sale and stock states always include text.
 - Left-aligned. Asymmetric hero built around one large product photograph.
 - Max content width 72rem, side gutters 20px (mobile) and 32px (tablet and up).
 - Product grids are borderless: image on the paper surface, name and price beneath. No card shells, no shadows.
-- One corner radius for everything: 2px for small controls, 4px for larger panels. No pill shapes except quantity steppers.
+- Square corners everywhere (`--radius-sm` and `--radius-md` are 0 in `globals.css`; raise them to soften every control at once). No pill shapes; the quantity stepper is square too.
 - Spacing on a 4px grid; sections separated by whitespace, with hairlines only where they separate real content (cart lines, order summary).
 
 ## Components
@@ -70,5 +71,5 @@ The first draft was cream background, serif headlines and a clay accent, which i
 
 ## Open items
 
-- Replace the working name, wordmark and palette if the client has brand assets.
+- Phase B added the Efuabless logo (`public/brand/efuabless-logo.webp`, header and footer). The shop name "Efuabless Pot & Pan" is set once in `src/config/site.ts` and read everywhere, including SMS text.
 - Final photography direction once sample product photos exist.

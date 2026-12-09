@@ -17,7 +17,7 @@ export function QuantityStepper({
 }) {
   const top = Math.min(max ?? 99, 99);
   return (
-    <div role="group" aria-label={label} className="inline-flex items-center overflow-hidden rounded-full border border-line-strong">
+    <div role="group" aria-label={label} className="inline-flex items-center overflow-hidden rounded-md border border-line-strong">
       <button type="button" className={button} aria-label="Decrease quantity" disabled={value <= 1} onClick={() => onChange(value - 1)}>
         <span aria-hidden="true">−</span>
       </button>

@@ -5,17 +5,17 @@
   Components use the semantic names (paper, ink, enamel...), never raw hex values.
 */
 :root {
-  --paper: #e9eae4; /* limewash: page background */
-  --surface: #f4f5f1; /* raised areas: cart, forms, filters */
-  --ink: #22262a; /* cast iron: text */
-  --ink-muted: #565d58; /* secondary text, 5.6:1 on paper */
-  --line: #c9cbc2; /* decorative hairlines between content (not for controls) */
-  --line-strong: #767c77; /* input and control borders, 3.5:1 on paper */
-  --enamel: #2f5d50; /* the one action colour, 6.2:1 on paper */
-  --enamel-strong: #244a40; /* hover and pressed */
-  --on-enamel: #f6f7f2; /* text on enamel, 7.0:1 */
-  --brass: #a98b4f; /* decoration only (rules, marks). 2.7:1, fails text contrast: never use for words */
-  --pepper: #b8402a; /* sale, low stock and errors only, 4.6:1 on paper */
+  --paper: #ffffff; /* porcelain: page background */
+  --surface: #f3f2ef; /* stone: photo plates, quiet panels, cart, forms, filters */
+  --ink: #16181d; /* cast iron: text, 17.8:1 on paper */
+  --ink-muted: #55595f; /* secondary text, 7.1:1 on paper, 6.4:1 on surface */
+  --line: #e6e3dd; /* decorative hairlines between content (not for controls) */
+  --line-strong: #767a80; /* input and control borders, 4.3:1 on paper */
+  --enamel: #1f3a68; /* enamel blue: the one action colour, 11.3:1 on paper */
+  --enamel-strong: #162b4f; /* hover and pressed */
+  --on-enamel: #ffffff; /* text on enamel, 11.3:1 */
+  --brass: #c8a24c; /* brass gold from the logo: badges and ornament only. 2.3:1, never for words on white */
+  --pepper: #b3261e; /* sale, low stock and errors only, 6.5:1 on paper */
 
   /* Motion tokens. Source of truth: design-system/MOTION.md */
   --dur-quick: 150ms;
@@ -40,12 +40,12 @@
   --color-brass: var(--brass);
   --color-pepper: var(--pepper);
 
-  --font-display: var(--font-young-serif), Georgia, serif;
-  --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
+  --font-display: var(--font-gloock), Georgia, serif;
+  --font-sans: var(--font-plus-jakarta-sans), system-ui, sans-serif;
 
-  /* One corner radius for the whole site. */
-  --radius-sm: 2px;
-  --radius-md: 4px;
+  /* Square corners across the whole site. Raise these two values to soften every control at once. */
+  --radius-sm: 0px;
+  --radius-md: 0px;
 
   /* Type scale (1.25 ratio on a 16px base) */
   --text-display: clamp(2.5rem, 1.7rem + 3.4vw, 4.5rem);
@@ -54,7 +54,7 @@
   --text-title: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
   --text-title--line-height: 1.12;
   --text-title--letter-spacing: -0.01em;
-  --text-heading: 1.375rem;
+  --text-heading: 1.5rem;
   --text-heading--line-height: 1.25;
 }
 
@@ -234,7 +234,7 @@ p {
     overlay var(--dur-slow) allow-discrete;
 }
 .drawer::backdrop {
-  background: rgb(34 38 42 / 0.4);
+  background: rgb(22 24 29 / 0.4);
   opacity: 0;
   transition:
     opacity var(--dur-base) var(--ease-in),

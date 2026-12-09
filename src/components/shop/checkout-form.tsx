@@ -83,7 +83,7 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
             ) : null}
             <div className="flex items-baseline justify-between border-t border-line pt-3 text-base">
               <dt className="font-medium">Total</dt>
-              <dd className="font-display text-heading tabular-nums">{formatMoney(total)}</dd>
+              <dd className="font-semibold text-heading tabular-nums">{formatMoney(total)}</dd>
             </div>
           </dl>
           {toFree !== null && zone && zone.feeMinor > 0 ? (

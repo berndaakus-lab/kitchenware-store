@@ -94,7 +94,7 @@ export function CartContent({ enabled = true, onNavigate, showBrowseLink = true 
       <div className="mt-6">
         <div className="flex items-baseline justify-between">
           <p className="text-base">Subtotal</p>
-          <p className="font-display text-heading tabular-nums">{formatMoney(subtotalMinor)}</p>
+          <p className="font-semibold text-heading tabular-nums">{formatMoney(subtotalMinor)}</p>
         </div>
         <p className="mt-1 text-sm text-ink-muted" role="status">
           {status === "loading"
