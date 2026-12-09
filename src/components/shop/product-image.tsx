@@ -13,15 +13,17 @@ type Props = {
   imageClassName?: string;
   /** A lifestyle photograph that fills the frame, instead of a product cut-out shown whole. */
   cover?: boolean;
+  /** Corner radius class. Photographs are softly rounded, to match the buttons. */
+  rounded?: string;
 };
 
 /**
  * Every product sits on the same pale surface at a reserved size, so listings never jump
  * while images load and the catalogue reads as one collection.
  */
-export function ProductImage({ src, alt, sizes, priority = false, className = "", ratio = "aspect-[4/5]", imageClassName = "", cover = false }: Props) {
+export function ProductImage({ src, alt, sizes, priority = false, className = "", ratio = "aspect-[4/5]", imageClassName = "", cover = false, rounded = "rounded-xl" }: Props) {
   return (
-    <div className={`relative w-full overflow-hidden rounded-md bg-surface ${ratio} ${className}`}>
+    <div className={`relative w-full overflow-hidden ${rounded} bg-surface ${ratio} ${className}`}>
       {src ? (
         <Image
           src={src}

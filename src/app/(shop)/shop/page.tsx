@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Listing, ListingFallback } from "@/components/shop/listing";
 import { PageTransition } from "@/components/shop/page-transition";
+import { siteConfig } from "@/config/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Shop all products",
-  description: "Browse the full range of cookware, bakeware, knives, tableware and kitchen tools.",
-  // Filtered and paginated views all point back to the plain listing.
-  alternates: { canonical: "/shop" },
-};
+// Filtered and paginated views all point back to the plain listing (the canonical address).
+export const metadata: Metadata = pageMetadata({
+  title: "Shop all cookware, bakeware and kitchen tools",
+  description: `Browse the full range of cookware, bakeware, knives, tableware and kitchen tools. Delivered to your door in ${siteConfig.region}.`,
+  path: "/shop",
+  keywords: ["shop cookware online", "buy kitchen tools online", `cookware ${siteConfig.region}`, "pots and pans", "bakeware"],
+});
 
 export default function ShopPage({ searchParams }: PageProps<"/shop">) {
   return (

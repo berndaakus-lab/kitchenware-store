@@ -45,7 +45,7 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
 
   if (!purchasable) {
     return (
-      <p className="rounded-md border border-line-strong px-4 py-3 text-ink-muted" role="status">
+      <p className="rounded-2xl border border-line-strong px-4 py-3 text-ink-muted" role="status">
         {unavailableLabel}
       </p>
     );
@@ -104,7 +104,7 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
           type="button"
           onClick={add}
           disabled={remaining === 0}
-          className="btn-motion inline-flex min-h-11 flex-1 items-center justify-center btn-face-primary rounded-button bg-enamel px-6 text-base font-semibold text-on-enamel hover:bg-enamel-strong disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-40 sm:flex-none"
+          className="btn-motion inline-flex min-h-12 flex-1 items-center justify-center btn-face-primary rounded-button bg-enamel px-6 text-base font-semibold text-on-enamel hover:bg-enamel-strong disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-48"
         >
           <span key={justAdded ? "added" : "add"} className={justAdded ? "fade-up" : undefined}>
             {justAdded ? "Added" : "Add to cart"}
@@ -130,7 +130,7 @@ export function AddToCart({ product, purchasable, maxQuantity, unavailableLabel 
       {/* Phones: the button stays within reach after scrolling past it. */}
       <div
         aria-hidden={!barVisible}
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-5 py-3 transition-transform duration-[var(--dur-base)] ease-[var(--ease-out)] sm:hidden ${barVisible ? "translate-y-0" : "translate-y-full"}`}
+        className={`fixed inset-x-0 bottom-0 z-40 rounded-t-3xl border-t border-line bg-paper px-5 py-3 shadow-[0_-8px_24px_rgb(22_24_29/0.08)] transition-transform duration-[var(--dur-base)] ease-[var(--ease-out)] sm:hidden ${barVisible ? "translate-y-0" : "translate-y-full"}`}
       >
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
