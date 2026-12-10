@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CopyLink } from "@/components/shop/copy-link";
 import { OrderMessages } from "@/components/shop/order-messages";
 import { PayButton } from "@/components/shop/pay-button";
@@ -112,6 +113,14 @@ export function OrderDetails({
           <h2 id="dispatch-heading" className="text-heading">Your delivery</h2>
           <p className="mt-2 max-w-[56ch] whitespace-pre-line">{order.dispatchDetails}</p>
         </section>
+      ) : null}
+
+      {order.status !== "cancelled" && order.status !== "refunded" ? (
+        <p className="mt-4 text-sm">
+          <Link href={`/track?order=${encodeURIComponent(order.orderNumber)}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+            Follow this order on the tracking map
+          </Link>
+        </p>
       ) : null}
 
       <section className="mt-10" aria-labelledby="items-heading">

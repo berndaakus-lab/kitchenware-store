@@ -65,6 +65,8 @@ describe("message text", () => {
     const text = smsText(job, "Kitchenware Store")!;
     expect(text).toBe("Kitchenware Store: order KW-001001 is on its way. Rider: Kwame's bike - 024 000 0000. Pay GHS 20 on arrival");
     expect(smsText({ ...job, template: "payment_confirmed" }, "Shop")).toContain("GHS 1,245.00");
+    expect(smsText(job, "Shop", "https://shop.example/track")).toMatch(/on arrival Track it: https:\/\/shop\.example\/track$/);
+    expect(smsText({ ...job, template: "delivered" }, "Shop", "https://shop.example/track")).not.toContain("Track");
   });
 
   it("never gives WhatsApp an empty or multi-line value", () => {

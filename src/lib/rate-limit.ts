@@ -14,6 +14,7 @@ export const LIMITS = {
   signUp: [6, 3600],
   email: [5, 3600],
   newsletter: [5, 3600],
+  track: [10, 600],
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

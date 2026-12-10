@@ -41,7 +41,7 @@ async function deliver(row: Claimed, settings: NotificationSettings): Promise<Ou
 
   try {
     if (row.out_channel === "sms") {
-      const text = smsText(job, siteConfig.name);
+      const text = smsText(job, siteConfig.name, `${siteConfig.url}/track`);
       if (!settings.sms || !text) return skipped("SMS is not set up");
       return { result: "sent", messageId: await sendSms(settings.sms, to!, text) };
     }
