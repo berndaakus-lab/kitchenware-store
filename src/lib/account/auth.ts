@@ -24,14 +24,20 @@ export async function getUserId(): Promise<string | null> {
   return (await getClaims())?.sub ?? null;
 }
 
-export type Customer = { id: string; email: string | null; name: string | null };
+export type Customer = { id: string; email: string | null; name: string | null; phone: string | null; isAdmin: boolean };
 
 export const getCustomer = cache(async (): Promise<Customer | null> => {
   const claims = await getClaims();
   if (!claims) return null;
   const supabase = await createClient();
-  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", claims.sub).maybeSingle();
-  return { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null, name: profile?.full_name ?? null };
+  const { data: profile } = await supabase.from("profiles").select("full_name, phone, role").eq("id", claims.sub).maybeSingle();
+  return {
+    id: claims.sub,
+    email: typeof claims.email === "string" ? claims.email : null,
+    name: profile?.full_name ?? null,
+    phone: profile?.phone ?? null,
+    isAdmin: profile?.role === "admin",
+  };
 });
 
 /** For account pages: send anyone signed out to sign in, then bring them back. */

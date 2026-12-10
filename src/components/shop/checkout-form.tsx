@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { placeOrder } from "@/app/actions/checkout";
+import { getCheckoutDetails, type CheckoutDetails } from "@/app/actions/profile";
 import { Field, buttonClass, describedBy, inputClass, Busy } from "@/components/ui";
 import { siteConfig } from "@/config/site";
 import { deliveryFeeMinor } from "@/lib/checkout/delivery";
@@ -18,11 +19,45 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
   const { lines, status, subtotalMinor, hasUnavailable, refresh } = useCartPricing();
   const [state, action, pending] = useActionState(placeOrder, idleOrderState);
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
+  const formRef = useRef<HTMLFormElement>(null);
+  const [details, setDetails] = useState<CheckoutDetails | null>(null);
+  const [filled, setFilled] = useState(false);
+  const [prefilled, setPrefilled] = useState(false);
 
   // When the server says an item changed, pull fresh prices so the cart explains what happened.
   useEffect(() => {
     if (state.issues?.length) refresh();
   }, [state, refresh]);
+
+  // A signed-in customer's saved details, asked for after the page loads so the page stays cached for everyone.
+  useEffect(() => {
+    let live = true;
+    getCheckoutDetails()
+      .then((d) => {
+        if (live) setDetails(d);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // Fill only empty fields, once, so nothing the customer has typed is ever replaced.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || !details || filled) return;
+    let any = false;
+    for (const [field, value] of [["name", details.name], ["phone", details.phone], ["email", details.email]] as const) {
+      const input = form.elements.namedItem(field);
+      if (value && input instanceof HTMLInputElement && !input.value) {
+        input.value = value;
+        any = true;
+      }
+    }
+    setFilled(true);
+    if (any) setPrefilled(true);
+    // The form only exists once the page is hydrated and the cart has items, so re-check when those change.
+  }, [details, filled, hydrated, lines.length]);
 
   if (!hydrated) {
     return <div aria-busy="true" className="skeleton h-64 rounded-xl" />;
@@ -98,7 +133,7 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
         </div>
       </aside>
 
-      <form action={action} noValidate className="grid gap-6 lg:col-start-1 lg:row-start-1">
+      <form ref={formRef} action={action} noValidate className="grid gap-6 lg:col-start-1 lg:row-start-1">
         <h2 className="sr-only">Your details</h2>
         {state.status === "error" && state.message ? (
           <p role="alert" className="rounded-2xl border border-pepper px-4 py-3 text-sm text-pepper">
@@ -115,6 +150,11 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
 
         <fieldset className="grid gap-4">
           <legend className="mb-1 text-heading font-display">Contact</legend>
+          {prefilled ? (
+            <p className="-mt-2 text-sm text-ink-muted">
+              Filled in from your account. Change anything that&apos;s different for this order.
+            </p>
+          ) : null}
           <Field label="Full name" name="name" error={err.name}>
             <input id="name" name="name" autoComplete="name" required defaultValue={v.name} className={inputClass} {...describedBy("name", err.name)} />
           </Field>
