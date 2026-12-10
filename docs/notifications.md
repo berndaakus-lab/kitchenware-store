@@ -42,6 +42,8 @@ Both channels cost money per message. To use only one for customers, set `NOTIFY
 
 The SMS for `order_dispatched` ends with a link to the "Track your order" page (`YOUR-DOMAIN/track`). WhatsApp only sends approved wording, so its message has no link unless you change the template. If you want one, submit this wording instead (you can type your own domain in, since it never changes): *Hi {{1}}, your Efuabless Pot & Pan order {{2}} is on its way. {{3}} Track it at YOUR-DOMAIN/track. Thank you for your order.*
 
+Orders sent by station or picked up at the shop use the same templates. The SMS says "has been sent by VIP to Kumasi ... Pay the fare when you collect" or "is ready to collect at [shop address]". On WhatsApp, `order_dispatched` keeps its approved wording and {{3}} explains: "It has been sent by VIP to Kumasi..." or "It is ready for you to collect at our shop." Set `NEXT_PUBLIC_CONTACT_ADDRESS` so pick-up messages and checkout show where to come.
+
 If your templates use another language code (for example `en_US`), set `WHATSAPP_TEMPLATE_LANGUAGE` to match.
 
 ## 3. The scheduled run (required)

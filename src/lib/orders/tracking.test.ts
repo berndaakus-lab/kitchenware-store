@@ -12,6 +12,8 @@ const base: TrackedOrder = {
   closedAt: null,
   zone: "Accra delivery",
   dispatchDetails: "Kwesi, 024 555 0101. Pay GH₵30 on arrival.",
+  deliveryKind: "rider",
+  town: null,
 };
 
 describe("sceneFor", () => {
@@ -56,6 +58,24 @@ describe("trackingHeadline", () => {
     for (const s of ["pending_payment", "paid", "processing", "dispatched", "delivered", "cancelled", "refunded"] as const) {
       expect(trackingHeadline(s).title.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("by station and pick-up", () => {
+  it("names the last steps for how the order goes", () => {
+    expect(trackingSteps({ ...base, deliveryKind: "station", town: "Kumasi" }).map((s) => s.label)).toEqual([
+      "Placed", "Paid", "Being prepared", "On the bus", "Delivered",
+    ]);
+    expect(trackingSteps({ ...base, deliveryKind: "pickup" }).map((s) => s.label).slice(3)).toEqual(["Ready to collect", "Collected"]);
+  });
+  it("says what to do in the headline", () => {
+    expect(trackingHeadline("dispatched", "station", "Kumasi")).toEqual({
+      title: "On the bus",
+      text: "Your order has left our shop by bus to Kumasi. Pay the fare when you collect it.",
+    });
+    expect(trackingHeadline("dispatched", "pickup").title).toBe("Ready to collect");
+    expect(trackingHeadline("delivered", "pickup").title).toBe("Collected");
+    expect(trackingHeadline("dispatched").title).toBe("On its way");
   });
 });
 

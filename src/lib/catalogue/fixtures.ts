@@ -128,9 +128,9 @@ export const fixtureSource: CatalogueSource = {
 
   async deliveryZones() {
     return [
-      { id: "fx-zone-local", name: "Local delivery", feeMinor: 0, freeOverMinor: null },
-      { id: "fx-zone-nearby", name: "Nearby towns", feeMinor: 0, freeOverMinor: null },
-      { id: "fx-zone-pickup", name: "Store pickup", feeMinor: 0, freeOverMinor: null },
+      { id: "fx-zone-local", name: "Local delivery", feeMinor: 0, freeOverMinor: null, kind: "rider" },
+      { id: "fx-zone-nearby", name: "Nearby towns", feeMinor: 0, freeOverMinor: null, kind: "station" },
+      { id: "fx-zone-pickup", name: "Store pickup", feeMinor: 0, freeOverMinor: null, kind: "pickup" },
     ];
   },
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { isDeliveryKind } from "@/lib/delivery/kinds";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 import { publicImageUrl } from "@/lib/images";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -197,12 +198,19 @@ const supabaseSource: CatalogueSource = {
   async deliveryZones() {
     const { data, error } = await createPublicClient()
       .from("delivery_zones")
-      .select("id, name, fee_minor, free_over_minor")
+      .select("id, name, fee_minor, free_over_minor, kind")
       .eq("is_active", true)
       .order("position")
       .order("name");
     if (error) throw new Error(`delivery zones failed: ${error.message}`);
-    return (data ?? []).map((z) => ({ id: z.id, name: z.name, feeMinor: z.fee_minor, freeOverMinor: z.free_over_minor }));
+    return (data ?? []).map((z) => ({
+      id: z.id,
+      name: z.name,
+      feeMinor: z.fee_minor,
+      freeOverMinor: z.free_over_minor,
+      // Until the delivery-details migration is applied, options have no kind: treat them as riders, as before.
+      kind: isDeliveryKind(z.kind) ? z.kind : "rider",
+    }));
   },
 
   async deliveryPromo() {

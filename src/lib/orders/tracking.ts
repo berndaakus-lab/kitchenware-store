@@ -1,3 +1,4 @@
+import type { DeliveryKind } from "@/lib/delivery/kinds";
 import type { OrderStatus } from "./status";
 
 /** What the "Track your order" page knows about an order. Deliberately small: no address, items, money or name. */
@@ -12,6 +13,10 @@ export type TrackedOrder = {
   closedAt: string | null;
   zone: string;
   dispatchDetails: string | null;
+  /** Rider, station or pick-up. Orders from before delivery details are riders. */
+  deliveryKind: DeliveryKind;
+  /** The town a station order goes to. Never the address or station. */
+  town: string | null;
 };
 
 /** Which picture the delivery scene draws. */
@@ -41,6 +46,13 @@ const STEPS = [
   { key: "delivered", label: "Delivered", at: (o: TrackedOrder) => o.deliveredAt },
 ] as const;
 
+/** The last two steps read differently when the order goes by bus or is collected. */
+const STEP_LABEL: Record<DeliveryKind, Partial<Record<string, string>>> = {
+  rider: {},
+  station: { dispatched: "On the bus" },
+  pickup: { dispatched: "Ready to collect", delivered: "Collected" },
+};
+
 const REACHED: Partial<Record<OrderStatus, number>> = { pending_payment: 0, paid: 1, processing: 2, dispatched: 3, delivered: 4 };
 
 export type StepState = "done" | "now" | "next";
@@ -54,14 +66,28 @@ export function trackingSteps(order: TrackedOrder): { key: string; label: string
   if (reached === undefined) return [];
   return STEPS.map((s, i) => ({
     key: s.key,
-    label: s.label,
+    label: STEP_LABEL[order.deliveryKind]?.[s.key] ?? s.label,
     at: i <= reached ? s.at(order) : null,
     state: i < reached || order.status === "delivered" ? "done" : i === reached ? "now" : "next",
   }));
 }
 
 /** The big words at the top of the result. */
-export function trackingHeadline(status: OrderStatus): { title: string; text: string } {
+export function trackingHeadline(
+  status: OrderStatus,
+  kind: DeliveryKind = "rider",
+  town: string | null = null,
+): { title: string; text: string } {
+  if (kind === "pickup") {
+    if (status === "processing") return { title: "Being prepared", text: "We're packing your order. We'll text you when it's ready to collect." };
+    if (status === "dispatched") return { title: "Ready to collect", text: "Your order is packed and waiting for you at our shop." };
+    if (status === "delivered") return { title: "Collected", text: "You've collected your order. Enjoy, and thank you for shopping with us." };
+  }
+  if (kind === "station") {
+    const to = town ? ` to ${town}` : "";
+    if (status === "processing") return { title: "Being prepared", text: `We're packing your order. We'll put it on a bus${to} soon.` };
+    if (status === "dispatched") return { title: "On the bus", text: `Your order has left our shop by bus${to}. Pay the fare when you collect it.` };
+  }
   switch (status) {
     case "pending_payment":
       return { title: "Waiting for payment", text: "We've saved your order. It will be prepared once it's paid." };

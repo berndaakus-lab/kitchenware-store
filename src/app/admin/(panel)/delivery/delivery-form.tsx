@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { idleState, type FormState } from "@/lib/admin/form-state";
 import { buttonClass, describedBy, Field, inputClass, Notice, Busy } from "@/components/ui";
 import type { DeliveryZoneRow } from "@/lib/admin/types";
+import { DELIVERY_KINDS } from "@/lib/delivery/kinds";
 import { toMajorString } from "@/lib/money";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -24,6 +25,28 @@ export function DeliveryForm({ action, zone }: { action: Action; zone?: Delivery
           defaultValue={v?.name ?? zone?.name ?? ""} {...describedBy("name", errors.name, "x")}
         />
       </Field>
+
+      <fieldset aria-describedby={errors.kind ? "kind-error" : undefined}>
+        <legend className="font-semibold">How is it sent?</legend>
+        <p className="text-sm text-ink-muted">Checkout asks only the questions that fit.</p>
+        <div className="mt-2 grid gap-2">
+          {DELIVERY_KINDS.map((k) => (
+            <label key={k.value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 has-checked:border-enamel has-checked:bg-enamel-tint">
+              <input
+                type="radio" name="kind" value={k.value} className="mt-1 size-4 accent-enamel"
+                defaultChecked={(v?.kind ?? zone?.kind ?? "rider") === k.value}
+              />
+              <span>
+                <span className="block font-medium">{k.label}</span>
+                <span className="block text-sm text-ink-muted">{k.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {errors.kind ? (
+          <p id="kind-error" role="alert" className="mt-1 text-sm text-pepper">{errors.kind}</p>
+        ) : null}
+      </fieldset>
 
       <Field
         label="Fee charged on the site (GH₵)" name="fee" error={errors.fee}

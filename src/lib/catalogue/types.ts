@@ -1,3 +1,4 @@
+import type { DeliveryKind } from "@/lib/delivery/kinds";
 export const LOW_STOCK_AT = 5;
 
 export type ProductSummary = {
@@ -48,7 +49,7 @@ export type ListParams = {
 
 export type ProductPage = { items: ProductSummary[]; total: number };
 
-export type DeliveryZone = { id: string; name: string; feeMinor: number; freeOverMinor: number | null };
+export type DeliveryZone = { id: string; name: string; feeMinor: number; freeOverMinor: number | null; kind: DeliveryKind };
 
 export type DeliveryPromo = { thresholdMinor: number; zoneName: string } | null;
 

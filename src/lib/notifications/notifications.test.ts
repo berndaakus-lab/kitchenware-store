@@ -69,6 +69,21 @@ describe("message text", () => {
     expect(smsText({ ...job, template: "delivered" }, "Shop", "https://shop.example/track")).not.toContain("Track");
   });
 
+  it("tells station and pick-up customers what happens next", () => {
+    const bus = { ...job, deliveryKind: "station" as const, town: "Kumasi", station: "VIP", dispatchDetails: "Bus GT 1234-20" };
+    expect(smsText(bus, "Shop", "https://shop.example/track")).toBe(
+      "Shop: order KW-001001 has been sent by VIP to Kumasi. Bus GT 1234-20 Pay the fare when you collect. Track it: https://shop.example/track",
+    );
+    expect(smsText({ ...bus, template: "payment_confirmed" }, "Shop")).toMatch(/We'll send it by VIP to Kumasi\.$/);
+    expect(whatsappTemplate(bus)?.params[2]).toBe("It has been sent by VIP to Kumasi. Bus GT 1234-20 Pay the fare when you collect.");
+
+    const pickup = { ...job, deliveryKind: "pickup" as const, dispatchDetails: null };
+    expect(smsText(pickup, "Shop", "https://shop.example/track", "5 Oxford St, Osu")).toBe("Shop: order KW-001001 is ready to collect at 5 Oxford St, Osu.");
+    expect(smsText(pickup, "Shop")).toBe("Shop: order KW-001001 is ready to collect at our shop.");
+    expect(smsText({ ...pickup, template: "delivered" }, "Shop")).toContain("has been collected");
+    expect(whatsappTemplate(pickup)?.params[2]).toBe("It is ready for you to collect at our shop.");
+  });
+
   it("never gives WhatsApp an empty or multi-line value", () => {
     expect(whatsappTemplate({ ...job, dispatchDetails: null })!.params[2]).toMatch(/call you/);
     expect(whatsappTemplate(job)!.params.some((p) => /\n/.test(p))).toBe(false);

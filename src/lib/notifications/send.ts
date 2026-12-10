@@ -17,6 +17,10 @@ type Claimed = {
   out_total_minor: number;
   out_currency: string;
   out_dispatch_details: string | null;
+  // Present once the delivery-details migration is applied.
+  out_delivery_kind?: "rider" | "station" | "pickup" | null;
+  out_delivery_town?: string | null;
+  out_delivery_station?: string | null;
 };
 
 type Outcome = { result: "sent" | "retry" | "failed" | "skipped"; messageId?: string | null; error?: string };
@@ -33,6 +37,9 @@ async function deliver(row: Claimed, settings: NotificationSettings): Promise<Ou
     totalMinor: row.out_total_minor,
     currency: row.out_currency,
     dispatchDetails: row.out_dispatch_details,
+    deliveryKind: row.out_delivery_kind ?? "rider",
+    town: row.out_delivery_town ?? null,
+    station: row.out_delivery_station ?? null,
   };
   const toOwner = row.out_recipient === "owner";
   const to = toOwner ? settings.ownerPhone : row.out_recipient;
@@ -41,7 +48,7 @@ async function deliver(row: Claimed, settings: NotificationSettings): Promise<Ou
 
   try {
     if (row.out_channel === "sms") {
-      const text = smsText(job, siteConfig.name, `${siteConfig.url}/track`);
+      const text = smsText(job, siteConfig.name, `${siteConfig.url}/track`, siteConfig.contact.address ?? undefined);
       if (!settings.sms || !text) return skipped("SMS is not set up");
       return { result: "sent", messageId: await sendSms(settings.sms, to!, text) };
     }

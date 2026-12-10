@@ -1,6 +1,7 @@
 "use server";
 
 import { siteConfig } from "@/config/site";
+import { isDeliveryKind } from "@/lib/delivery/kinds";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 import type { OrderStatus } from "@/lib/orders/status";
 import { normalizeOrderNumber, type TrackedOrder } from "@/lib/orders/tracking";
@@ -26,6 +27,9 @@ type Row = {
   delivered_at: string | null;
   closed_at: string | null;
   delivery_zone_name: string;
+  // Present once the delivery-details migration is applied.
+  delivery_kind?: string | null;
+  delivery_town?: string | null;
   dispatch_details: string | null;
 };
 
@@ -73,6 +77,8 @@ export async function trackOrder(_prev: TrackState, formData: FormData): Promise
       deliveredAt: row.delivered_at,
       closedAt: row.closed_at,
       zone: row.delivery_zone_name,
+      deliveryKind: isDeliveryKind(row.delivery_kind) ? row.delivery_kind : "rider",
+      town: row.delivery_town ?? null,
       dispatchDetails: row.dispatch_details,
     },
   };

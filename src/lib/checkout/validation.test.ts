@@ -24,8 +24,56 @@ describe("parseCheckout", () => {
         email: null,
         address: "12 Marina Road, Lagos",
         instructions: null,
+        delivery: { kind: "rider" },
       },
     });
+  });
+
+  it("keeps a rider order's digital address, map pin, best time, receiver and second phone", () => {
+    const r = parseCheckout(
+      {
+        ...good,
+        deliveryKind: "rider",
+        digitalAddress: "ga 123 4567",
+        lat: "5.5560001234",
+        lng: "-0.1969",
+        window: "evening",
+        recipientName: "Kofi  Mensah",
+        recipientPhone: "020 111 2222",
+        altPhone: "055 123 4567",
+      },
+      "233",
+    );
+    expect(r.ok && r.data.delivery).toEqual({
+      kind: "rider",
+      digital_address: "GA-123-4567",
+      lat: 5.556,
+      lng: -0.1969,
+      window: "evening",
+      recipient_name: "Kofi Mensah",
+      recipient_phone: "+233201112222",
+      alt_phone: "+233551234567",
+    });
+  });
+
+  it("asks a station order for the town and station, not an address", () => {
+    const bad = parseCheckout({ ...good, deliveryKind: "station", address: "" }, "233");
+    expect(!bad.ok && Object.keys(bad.errors).sort()).toEqual(["station", "town"]);
+    const r = parseCheckout({ ...good, deliveryKind: "station", address: "", town: " Kumasi ", station: "Kejetia, VIP", window: "morning" }, "233");
+    expect(r.ok && r.data.address).toBe("Kejetia, VIP, Kumasi");
+    expect(r.ok && r.data.delivery).toEqual({ kind: "station", town: "Kumasi", station: "Kejetia, VIP" });
+  });
+
+  it("needs no address for a pick-up", () => {
+    const r = parseCheckout({ ...good, deliveryKind: "pickup", address: "" }, "233");
+    expect(r.ok && r.data.address).toBe("Pick up at the shop");
+  });
+
+  it("explains bad optional answers, and drops a second phone that's the same as the first", () => {
+    const r = parseCheckout({ ...good, digitalAddress: "near the mall", recipientName: "Kofi", altPhone: "12" }, "233");
+    expect(!r.ok && Object.keys(r.errors).sort()).toEqual(["altPhone", "digitalAddress", "recipientPhone"]);
+    const same = parseCheckout({ ...good, altPhone: good.phone }, "233");
+    expect(same.ok && same.data.delivery.alt_phone).toBeUndefined();
   });
 
   it("reports every problem at once", () => {

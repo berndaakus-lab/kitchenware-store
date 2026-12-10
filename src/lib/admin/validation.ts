@@ -253,10 +253,12 @@ const deliverySchema = z.object({
   name: z.string().trim().min(2, "Enter a name customers will recognise.").max(60, "Keep the name under 60 characters."),
   position: positionField,
   isActive: checkbox,
+  kind: z.enum(["rider", "station", "pickup"], { message: "Choose how this option is sent." }).default("rider"),
 });
 
 export type DeliveryZoneInput = {
   name: string;
+  kind: "rider" | "station" | "pickup";
   fee_minor: number;
   free_over_minor: number | null;
   position: number;
@@ -283,7 +285,7 @@ export function parseDeliveryZoneForm(values: Record<string, string>): Result<De
 
   if (!parsed.success || Object.keys(errors).length > 0 || fee === null) return { ok: false, errors };
   const v = parsed.data;
-  return { ok: true, data: { name: v.name, fee_minor: fee, free_over_minor: freeOver, position: v.position, is_active: v.isActive } };
+  return { ok: true, data: { name: v.name, kind: v.kind, fee_minor: fee, free_over_minor: freeOver, position: v.position, is_active: v.isActive } };
 }
 
 // ---------------------------------------------------------------------------

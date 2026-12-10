@@ -5,6 +5,8 @@ import { PayButton } from "@/components/shop/pay-button";
 import { PaymentReturn } from "@/components/shop/payment-return";
 import { PlacedCartClear } from "@/components/shop/placed-cart-clear";
 import { SuccessMark } from "@/components/shop/success-mark";
+import { siteConfig } from "@/config/site";
+import { windowLabel, type OrderDelivery } from "@/lib/delivery/summary";
 import { formatMoney } from "@/lib/money";
 import { notificationSettings } from "@/lib/notifications/config";
 import type { OrderView } from "@/lib/orders/queries";
@@ -110,7 +112,9 @@ export function OrderDetails({
 
       {order.dispatchDetails && (order.status === "dispatched" || order.status === "delivered") ? (
         <section className="mt-8 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6" aria-labelledby="dispatch-heading">
-          <h2 id="dispatch-heading" className="text-heading">Your delivery</h2>
+          <h2 id="dispatch-heading" className="text-heading">
+            {order.delivery.kind === "pickup" ? "Collecting your order" : order.delivery.kind === "station" ? "Your bus" : "Your delivery"}
+          </h2>
           <p className="mt-2 max-w-[56ch] whitespace-pre-line">{order.dispatchDetails}</p>
         </section>
       ) : null}
@@ -155,7 +159,13 @@ export function OrderDetails({
           </div>
         </dl>
         {order.deliveryFeeMinor === 0 ? (
-          <p className="mt-3 text-sm text-ink-muted">Delivery isn’t included. You pay for it separately when your order is ready to be sent out.</p>
+          <p className="mt-3 text-sm text-ink-muted">
+            {order.delivery.kind === "pickup"
+              ? "No delivery to pay: you collect it from our shop."
+              : order.delivery.kind === "station"
+                ? "Delivery isn’t included. You pay the bus fare when you collect your order."
+                : "Delivery isn’t included. You pay for it separately when your order is ready to be sent out."}
+          </p>
         ) : null}
       </section>
 
@@ -174,8 +184,7 @@ export function OrderDetails({
           ) : null}
           <dt className="text-ink-muted">Method</dt>
           <dd>{order.zoneName}</dd>
-          <dt className="text-ink-muted">Address</dt>
-          <dd className="whitespace-pre-line">{order.address}</dd>
+          <DeliveryRows d={order.delivery} />
           {order.instructions ? (
             <>
               <dt className="text-ink-muted">Notes</dt>
@@ -195,5 +204,41 @@ export function OrderDetails({
         ) : null}
       </section>
     </div>
+  );
+}
+
+/** Where the order goes, in the customer's own answers, so they can spot a mistake before it's sent. */
+function DeliveryRows({ d }: { d: OrderDelivery }) {
+  const best = windowLabel(d.window);
+  const row = (label: string, value: string | null | undefined) =>
+    value ? (
+      <>
+        <dt className="text-ink-muted">{label}</dt>
+        <dd className="whitespace-pre-line">{value}</dd>
+      </>
+    ) : null;
+  return (
+    <>
+      {d.kind === "station" ? (
+        <>
+          {row("Sending to", d.town)}
+          {row("Station or bus", d.station)}
+        </>
+      ) : d.kind === "pickup" ? (
+        <>
+          {row("Collect from", siteConfig.contact.address ?? "Our shop")}
+          {row("Opening hours", siteConfig.contact.hours)}
+        </>
+      ) : (
+        <>
+          {row("Address", d.address)}
+          {row("Digital address", d.digitalAddress)}
+          {d.lat !== null ? row("Map pin", "Saved for the rider") : null}
+          {row("Best time", best)}
+        </>
+      )}
+      {d.recipientName ? row("Received by", `${d.recipientName}, ${d.recipientPhone ?? ""}`) : null}
+      {row("Other number", d.altPhone)}
+    </>
   );
 }

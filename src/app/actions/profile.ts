@@ -12,7 +12,45 @@ import { createClient } from "@/lib/supabase/server";
 const SIGNED_OUT = "Your session has ended. Sign in again to continue.";
 const GENERIC = "Something went wrong. Please try again.";
 
-export type CheckoutDetails = { name: string; phone: string; email: string };
+/** Where the customer's last order went, for filling in the same answers again. */
+export type LastDelivery = {
+  zoneId: string | null;
+  address: string;
+  digitalAddress: string;
+  town: string;
+  station: string;
+  altPhone: string;
+};
+
+export type CheckoutDetails = { name: string; phone: string; email: string; last?: LastDelivery | null };
+
+/**
+ * The signed-in customer's most recent order's delivery answers. The id comes from the verified session, never
+ * from the browser. Anything that goes wrong just means nothing is filled in.
+ */
+async function lastDelivery(userId: string): Promise<LastDelivery | null> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from("orders")
+      .select("delivery_zone_id, delivery_kind, delivery_address, delivery_town, delivery_station, delivery_digital_address, alt_phone")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      zoneId: data.delivery_zone_id ?? null,
+      // A pick-up or station order's address is made up from other answers: not worth filling in.
+      address: data.delivery_kind === "rider" ? (data.delivery_address ?? "") : "",
+      digitalAddress: data.delivery_digital_address ?? "",
+      town: data.delivery_town ?? "",
+      station: data.delivery_station ?? "",
+      altPhone: data.alt_phone ?? "",
+    };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The signed-in customer's details for filling in checkout, or null for guests. Checkout calls this from the
@@ -22,7 +60,7 @@ export async function getCheckoutDetails(): Promise<CheckoutDetails | null> {
   try {
     const customer = await getCustomer();
     if (!customer) return null;
-    return { name: customer.name ?? "", phone: customer.phone ?? "", email: customer.email ?? "" };
+    return { name: customer.name ?? "", phone: customer.phone ?? "", email: customer.email ?? "", last: await lastDelivery(customer.id) };
   } catch (e) {
     console.error("getCheckoutDetails failed", e instanceof Error ? e.message : e);
     return null;

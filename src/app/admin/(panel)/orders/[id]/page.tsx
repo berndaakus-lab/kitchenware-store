@@ -2,10 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderActions, OrderNotesForm } from "@/components/admin/order-actions";
 import { MessagesToggle } from "@/components/admin/messages-toggle";
-import { Chip, Fact, OrderStepper, Panel } from "@/components/admin/admin-ui";
+import { Chip, OrderStepper, Panel } from "@/components/admin/admin-ui";
+import { DeliveryCard } from "@/components/admin/delivery-card";
 import { PageHeader, buttonClass } from "@/components/ui";
 import { orderStepIndex } from "@/lib/admin/orders";
 import { formatDateTime, statusTone } from "@/lib/admin/format";
+import { orderDelivery } from "@/lib/delivery/summary";
 import { formatMoney } from "@/lib/money";
 import { ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/orders/status";
 import { createClient } from "@/lib/supabase/server";
@@ -75,6 +77,8 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
     .select(
       `id, order_number, status, payment_status, needs_attention, admin_note, dispatch_details,
        customer_name, customer_phone, customer_email, delivery_zone_name, delivery_address, delivery_instructions,
+       delivery_kind, delivery_town, delivery_station, delivery_digital_address, delivery_lat, delivery_lng,
+       recipient_name, recipient_phone, alt_phone, delivery_window,
        subtotal_minor, delivery_fee_minor, total_minor, created_at,
        items:order_items(id, product_name, sku, unit_price_minor, quantity, line_total_minor),
        events:order_events(id, actor_id, from_status, to_status, note, created_at),
@@ -87,6 +91,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
   if (!data) notFound();
 
   const o = data as unknown as Order;
+  const delivery = orderDelivery(data as unknown as Record<string, unknown>);
   const events = [...o.events].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const payments = [...o.payments].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const digits = o.customer_phone.replace(/\D/g, "");
@@ -126,11 +131,15 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
         {/* On a phone the next step comes first, above the details. */}
         <div className="lg:col-start-2 lg:row-start-1">
           <Panel id="actions" title="Next step" className="lg:sticky lg:top-24">
-            <OrderActions id={o.id} status={o.status} paymentStatus={o.payment_status} dispatchDetails={o.dispatch_details} />
+            <OrderActions id={o.id} status={o.status} paymentStatus={o.payment_status} dispatchDetails={o.dispatch_details} deliveryKind={delivery.kind} />
           </Panel>
         </div>
 
         <div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
+          <Panel id="delivery" title={delivery.kind === "pickup" ? "Collection" : "Delivery"}>
+            <DeliveryCard d={delivery} />
+          </Panel>
+
           <Panel id="customer" title="Customer">
             <p className="font-medium">{o.customer_name}</p>
             <p className="text-sm tabular-nums">{o.customer_phone}</p>
@@ -140,11 +149,6 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
               <a href={`https://wa.me/${digits}`} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>WhatsApp</a>
               <Link href={`/admin/customers/${o.id}`} className={buttonClass("ghost")}>Order history</Link>
             </div>
-            <dl className="mt-5 grid gap-3 border-t border-line pt-4">
-              <Fact label="Deliver to">{o.delivery_address}</Fact>
-              <Fact label="Method">{o.delivery_zone_name}</Fact>
-              {o.delivery_instructions ? <Fact label="Their notes">{o.delivery_instructions}</Fact> : null}
-            </dl>
           </Panel>
 
           <Panel id="items" title="Items">
