@@ -56,12 +56,14 @@ export function StatCard({
   note,
   icon,
   index,
+  change,
 }: {
   label: string;
   value: string;
   note: string;
   icon: IconName;
   index: number;
+  change?: ReactNode;
 }) {
   return (
     <article style={rise(index)} className={`fade-up ${cardClass} p-5`}>
@@ -73,6 +75,7 @@ export function StatCard({
       </div>
       <p className="mt-3 text-[clamp(1.5rem,1.2rem+1vw,2rem)] font-bold leading-none tracking-tight text-ink tabular-nums">{value}</p>
       <p className="mt-2 text-[0.8125rem] text-ink-muted">{note}</p>
+      {change ? <p className="mt-2">{change}</p> : null}
     </article>
   );
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Avatar } from "@/components/admin/avatar";
 import { Chip, EmptyState, FilterPills, cardClass } from "@/components/admin/admin-ui";
+import { RecentStockChanges } from "@/components/admin/chart-parts";
+import { getRecentStockChanges } from "@/lib/admin/dashboard-charts";
 import { StockAdjustForm } from "@/components/admin/stock-adjust-form";
 import { PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { barPercent, stockSegments } from "@/lib/admin/dashboard-figures";
@@ -41,11 +43,12 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
 
   const count = (q2: PromiseLike<{ count: number | null }>) => q2.then((r) => r.count ?? 0);
   const tracked = () => supabase.from("products").select("id", { count: "exact", head: true }).eq("track_inventory", true).neq("status", "archived");
-  const [{ data }, all, low, out] = await Promise.all([
+  const [{ data }, all, low, out, changes] = await Promise.all([
     query,
     count(tracked()),
     count(tracked().gt("stock_quantity", 0).lte("stock_quantity", LOW_STOCK_THRESHOLD)),
     count(tracked().eq("stock_quantity", 0)),
+    getRecentStockChanges(supabase),
   ]);
   const rows = (data ?? []) as unknown as Row[];
   const health = stockSegments({ live: all, low, out });
@@ -148,6 +151,11 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
         )}
       </section>
       <p className="mt-3 text-sm text-ink-muted">The thin line on each bar marks {LOW_STOCK_THRESHOLD} units, where a product counts as running low.</p>
+      {changes ? (
+        <div className="mt-6">
+          <RecentStockChanges rows={changes} />
+        </div>
+      ) : null}
     </>
   );
 }
