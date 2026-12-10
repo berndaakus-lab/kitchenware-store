@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phases 0 to 8 done (approved). Phase 9 code and guides are done; going live (docs/launch.md) needs the owner's accounts. Live checks (Supabase, Paystack test mode, Core Web Vitals on a deployed build) are still pending.
+**Overall:** Phases 0 to 8 done (approved). Phase 9 code and guides are done; going live (docs/launch.md) needs the owner's accounts. The admin redesign (phases A to G) is done and merged. Live checks (Supabase, Paystack test mode, Core Web Vitals on a deployed build) are still pending.
 
 ---
 
@@ -287,4 +287,29 @@ Progress tracker for the premium kitchenware e-commerce site.
 - Tests: 291 passing (17 new), including a check that visitors and customers can call only the intended database functions. Typecheck, lint and `next build` pass.
 - Security review: database permissions, admin actions and headers checked. Added rate limits, a content security policy, HSTS and no-referrer on private pages. No outside penetration test.
 - axe found no violations on the pages checked (shop, product, checkout, sign-in, account, order, admin) after fixing the cart link label and repeated image descriptions.
-- Outstanding: nothing has run against real Supabase, Paystack, Arkesel or Meta; no Lighthouse run; no admin screen for delivery options (added by SQL, docs/launch.md); Supabase types not generated; checkout does not pre-fill a signed-in customer's details; customers cannot edit or delete their account themselves; brand name is still a placeholder.
+- Outstanding: nothing has run against real Supabase, Paystack, Arkesel or Meta; no Lighthouse run; Supabase types not generated; checkout does not pre-fill a signed-in customer's details; customers cannot edit or delete their account themselves.
+- Since resolved: delivery options now have an admin screen (Delivery > Add delivery option), and the shop name is set to "Efuabless Pot & Pan" in `src/config/site.ts`.
+
+---
+
+## Admin redesign (phases A to G)
+**Status:** Done (approved and merged, PRs #7 to #13). Not yet seen with real data.
+
+A "Modern Retail Operations" look for the admin: navy sidebar, porcelain workspace, cards, charts, chips and clear empty states. Each phase was approved and merged separately. Authentication, the admin role checks, Server Actions, Paystack, order processing and messaging were not changed, and the shop itself was not touched.
+
+- [x] A: new admin frame (sidebar with counts, phone menu, top bar with search) (#7)
+- [x] B: graphical Overview (sales cards, order pipeline, sales pace, stock health, recent orders, needs restocking) (#8)
+- [x] C: orders list and order detail (filters, progress strip, sticky "next step") (#9)
+- [x] D: products and categories (sort, cards, chips) (#10)
+- [x] E: inventory (summary cards, search by name or SKU, stock bars) (#11)
+- [x] F: customers, delivery and homepage editor (#12)
+- [x] G: sales trend, change chips, best sellers, recent activity, recent stock changes (#13)
+
+**Decisions**
+- No new dependencies: charts are hand-drawn SVG. Every chart has its figures in text, and the sales trend has a "View as table" option.
+- Phase G added five read-only database functions (migration `20261212100000_admin_dashboard_charts.sql`), approved separately. No table or column changes. If a function is missing, its card is left out and the page still loads.
+
+**Summary**
+- Tests: 340 passing at the end of phase G (11 new database tests for the chart functions). Typecheck, lint and `next build` pass on every phase.
+- Checked in the browser against stand-in data at desktop and phone width; not against a real database.
+- Outstanding: apply `20261212100000_admin_dashboard_charts.sql` to the live Supabase project (until then the phase G cards stay hidden); no screen reader or automated accessibility scan of the new admin; tablet widths and some pages (categories, delivery, homepage editor) not looked at on a phone; the store, payment and notification settings screens were not built.
