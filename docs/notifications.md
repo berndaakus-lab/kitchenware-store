@@ -40,6 +40,8 @@ Both channels cost money per message. To use only one for customers, set `NOTIFY
 | `order_dispatched` | Hi {{1}}, your Efuabless Pot & Pan order {{2}} is on its way. {{3}} Thank you for your order. |
 | `order_delivered` | Hi {{1}}, your Efuabless Pot & Pan order {{2}} has been delivered. Thank you for shopping with us. |
 
+The SMS for `order_dispatched` ends with a link to the "Track your order" page (`YOUR-DOMAIN/track`). WhatsApp only sends approved wording, so its message has no link unless you change the template. If you want one, submit this wording instead (you can type your own domain in, since it never changes): *Hi {{1}}, your Efuabless Pot & Pan order {{2}} is on its way. {{3}} Track it at YOUR-DOMAIN/track. Thank you for your order.*
+
 If your templates use another language code (for example `en_US`), set `WHATSAPP_TEMPLATE_LANGUAGE` to match.
 
 ## 3. The scheduled run (required)

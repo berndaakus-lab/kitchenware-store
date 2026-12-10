@@ -329,6 +329,89 @@ html:has(dialog[open]) {
   }
 }
 
+/*
+ * Track your order: the delivery scene. Small loops (wheels, a gentle bob, the road's dashes, a pulse at the
+ * customer's home) and one pop. Transform and opacity only, and all of it still under reduced motion. The
+ * rider's drive along the road is SVG animation, which the scene pauses itself when less motion is asked for.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .scene-wheel {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: scene-spin 600ms linear infinite;
+  }
+  .scene-bob {
+    animation: scene-bob 500ms ease-in-out infinite alternate;
+  }
+  .scene-road {
+    animation: scene-dash 1.2s linear infinite;
+  }
+  .scene-speed {
+    animation: scene-speed 500ms linear infinite;
+  }
+  .scene-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: scene-ping 2s var(--ease-out) infinite;
+  }
+  .scene-pack {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: scene-pack 1.4s ease-in-out infinite;
+  }
+  .scene-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: scene-pop var(--dur-slow) var(--ease-out) 2.2s both;
+  }
+  @keyframes scene-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes scene-bob {
+    to {
+      transform: translateY(-1.2px);
+    }
+  }
+  @keyframes scene-dash {
+    to {
+      stroke-dashoffset: -24;
+    }
+  }
+  @keyframes scene-speed {
+    from {
+      transform: translateX(3px);
+      opacity: 0.7;
+    }
+    to {
+      transform: translateX(-5px);
+      opacity: 0;
+    }
+  }
+  @keyframes scene-ping {
+    from {
+      transform: scale(0.6);
+      opacity: 0.7;
+    }
+    to {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
+  @keyframes scene-pack {
+    50% {
+      transform: translateY(-3px) scaleY(1.04);
+    }
+  }
+  @keyframes scene-pop {
+    from {
+      transform: scale(0);
+      opacity: 0;
+    }
+  }
+}
+
 /* Focus rings on the navy sidebar and drawer are brass (enamel would vanish on navy). */
 .on-navy :focus-visible,
 .drawer-left :focus-visible {

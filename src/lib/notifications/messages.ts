@@ -25,7 +25,8 @@ const tidy = (text: string, max: number) =>
     .trim()
     .slice(0, max);
 
-export function smsText(job: Job, store: string): string | null {
+/** `trackUrl` is the shop's "Track your order" page, added to the "on its way" message when given. */
+export function smsText(job: Job, store: string, trackUrl?: string): string | null {
   const n = job.orderNumber;
   switch (job.template) {
     case "order_received":
@@ -35,7 +36,7 @@ export function smsText(job: Job, store: string): string | null {
     case "processing":
       return `${store}: order ${n} is being prepared.`;
     case "dispatched":
-      return `${store}: order ${n} is on its way.${job.dispatchDetails ? ` ${tidy(job.dispatchDetails, 200)}` : ""}`;
+      return `${store}: order ${n} is on its way.${job.dispatchDetails ? ` ${tidy(job.dispatchDetails, 200)}` : ""}${trackUrl ? ` Track it: ${trackUrl}` : ""}`;
     case "delivered":
       return `${store}: order ${n} has been delivered. Thank you for shopping with us.`;
     case "owner_new_order":

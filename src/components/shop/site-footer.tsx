@@ -87,19 +87,22 @@ export async function SiteFooter() {
       <div className="border-t border-line">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 px-5 py-2 text-sm text-ink-muted sm:px-8">
           <p className="py-2">© {siteConfig.name}</p>
-          {legalLinks.length > 0 && (
-            <nav aria-label="Legal">
-              <ul className="flex gap-x-5">
-                {legalLinks.map((l) => (
-                  <li key={l.href}>
-                    <Link href={l.href} className={linkClass}>
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
+          <nav aria-label="Legal and help">
+            <ul className="flex flex-wrap gap-x-5">
+              <li>
+                <Link href="/track" className={linkClass}>
+                  Track your order
+                </Link>
+              </li>
+              {legalLinks.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className={linkClass}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </div>
     </footer>
