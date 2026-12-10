@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/account";
+import { DeleteAccountForm, ProfileForm } from "@/components/account/profile-forms";
 import { PageTransition } from "@/components/shop/page-transition";
 import { Badge, buttonClass, Notice, LoadingMark } from "@/components/ui";
 import { requireCustomer } from "@/lib/account/auth";
@@ -110,6 +111,14 @@ async function Body({ searchParams }: { searchParams: PageProps<"/account">["sea
         )}
       </section>
 
+      <section className="mt-10" aria-labelledby="details-heading">
+        <h2 id="details-heading" className="text-heading">
+          Your details
+        </h2>
+        <p className="mb-5 mt-1 max-w-[52ch] text-ink-muted">Used to fill in checkout for you. Your email is {customer.email}.</p>
+        <ProfileForm name={customer.name ?? ""} phone={customer.phone ?? ""} />
+      </section>
+
       <section className="mt-10 flex flex-wrap items-center gap-3" aria-label="Account settings">
         <Link href="/account/password" className={buttonClass("secondary")}>
           Change password
@@ -120,6 +129,19 @@ async function Body({ searchParams }: { searchParams: PageProps<"/account">["sea
           </button>
         </form>
       </section>
+
+      {customer.isAdmin ? null : (
+        <section className="mt-12 border-t border-line pt-6" aria-labelledby="delete-heading">
+          <h2 id="delete-heading" className="text-heading">
+            Delete your account
+          </h2>
+          <p className="mb-5 mt-1 max-w-[56ch] text-ink-muted">
+            This removes your sign-in and saved details, and can&apos;t be undone. Orders you have placed stay on our records, because
+            we need them for accounting and returns, but they won&apos;t be linked to an account any more.
+          </p>
+          <DeleteAccountForm />
+        </section>
+      )}
     </>
   );
 }
