@@ -59,7 +59,10 @@ const TALL: Layout = {
 };
 
 /** Where the rider starts and stops on the road (0 = shop, 1 = home) and how long the drive takes. */
-const RIDE: Record<Scene, { from: number; to: number; dur: number; parked?: boolean } | null> = {
+const RIDE: Record<
+  Scene,
+  { from: number; to: number; dur: number; parked?: boolean } | null
+> = {
   waiting: null,
   packing: { from: 0.14, to: 0.14, dur: 0.1, parked: true },
   riding: { from: 0, to: 0.52, dur: 2.4 },
@@ -67,12 +70,20 @@ const RIDE: Record<Scene, { from: number; to: number; dur: number; parked?: bool
   closed: null,
 };
 
+/** What carries the order: a rider on a motorbike, a bus to another town, or nothing (the customer collects). */
+export type Carrier = "bike" | "bus" | "pickup";
+
 export function DeliveryScene({
   scene,
   label,
+  carrier = "bike",
+  destination = "You",
 }: {
   scene: Scene;
   label: string;
+  carrier?: Carrier;
+  /** The label under the home: "You", or the town a bus goes to. */
+  destination?: string;
 }) {
   return (
     <div className="overflow-hidden rounded-2xl bg-[#eef1ec]">
@@ -82,6 +93,8 @@ export function DeliveryScene({
         layout={WIDE}
         scene={scene}
         label={label}
+        carrier={carrier}
+        destination={destination}
         className="hidden sm:block"
       />
       <Drawing
@@ -89,6 +102,8 @@ export function DeliveryScene({
         layout={TALL}
         scene={scene}
         label={label}
+        carrier={carrier}
+        destination={destination}
         className="sm:hidden"
       />
     </div>
@@ -99,17 +114,29 @@ function Drawing({
   layout,
   scene,
   label,
+  carrier,
+  destination,
   className,
 }: {
   layout: Layout;
   scene: Scene;
   label: string;
+  carrier: Carrier;
+  destination: string;
   className: string;
 }) {
   const id = useId().replace(/:/g, "");
   const svg = useRef<SVGSVGElement>(null);
-  const ride = RIDE[scene];
-  const done = scene === "delivered" ? 100 : scene === "riding" ? 52 : 0;
+  // A pick-up never leaves the shop: nothing drives, and the road stays untravelled.
+  const pickup = carrier === "pickup";
+  const ride = pickup ? null : RIDE[scene];
+  const done = pickup
+    ? 0
+    : scene === "delivered"
+      ? 100
+      : scene === "riding"
+        ? 52
+        : 0;
   const quiet = scene === "closed";
 
   // Less motion asked for: jump straight to where the rider ends up and hold everything still.
@@ -185,7 +212,7 @@ function Drawing({
           strokeWidth="2"
           strokeLinecap="round"
           strokeDasharray="2 10"
-          className={scene === "riding" ? "scene-road" : undefined}
+          className={scene === "riding" && !pickup ? "scene-road" : undefined}
         />
         {done > 0 ? (
           <path
@@ -214,22 +241,33 @@ function Drawing({
           y={sy}
           filter={`url(#${id}-soft)`}
           waiting={scene === "waiting"}
+          packing={pickup && scene === "packing"}
+          ready={pickup && (scene === "riding" || scene === "delivered")}
         />
         <Home
           x={hx}
           y={hy}
           filter={`url(#${id}-soft)`}
-          ping={scene === "riding"}
-          delivered={scene === "delivered"}
+          ping={scene === "riding" && !pickup}
+          delivered={scene === "delivered" && !pickup}
+          label={destination}
         />
 
         {ride ? (
           <g>
-            <Rider
-              filter={`url(#${id}-soft)`}
-              moving={scene === "riding" || scene === "delivered"}
-              packing={scene === "packing"}
-            />
+            {carrier === "bus" ? (
+              <Bus
+                filter={`url(#${id}-soft)`}
+                moving={scene === "riding" || scene === "delivered"}
+                packing={scene === "packing"}
+              />
+            ) : (
+              <Rider
+                filter={`url(#${id}-soft)`}
+                moving={scene === "riding" || scene === "delivered"}
+                packing={scene === "packing"}
+              />
+            )}
             <animateMotion
               dur={`${ride.dur}s`}
               fill="freeze"
@@ -253,11 +291,17 @@ function Shop({
   y,
   filter,
   waiting,
+  packing,
+  ready,
 }: {
   x: number;
   y: number;
   filter: string;
   waiting: boolean;
+  /** A pick-up being packed: the box bounces by the door. */
+  packing: boolean;
+  /** A pick-up ready to collect: the box waits by the door with a green check. */
+  ready: boolean;
 }) {
   return (
     <g transform={`translate(${x - 30} ${y - 40})`}>
@@ -303,6 +347,40 @@ function Shop({
           />
         </g>
       ) : null}
+      {packing || ready ? (
+        <g transform="translate(66 40)">
+          <g className={packing ? "scene-pack" : undefined}>
+            <rect
+              x="0"
+              y="0"
+              width="18"
+              height="16"
+              rx="3"
+              className="fill-brass"
+            />
+            <path
+              d="M3 7 H15"
+              className="stroke-brass-deep"
+              strokeWidth="1.6"
+            />
+          </g>
+        </g>
+      ) : null}
+      {ready ? (
+        <g transform="translate(60 4)">
+          <g className="scene-pop">
+            <circle r="12" className="fill-leaf" />
+            <path
+              d="M-5 0 L-1 4 L6 -4"
+              fill="none"
+              stroke="#fff"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
+      ) : null}
       <text
         x="30"
         y="78"
@@ -323,12 +401,14 @@ function Home({
   filter,
   ping,
   delivered,
+  label,
 }: {
   x: number;
   y: number;
   filter: string;
   ping: boolean;
   delivered: boolean;
+  label: string;
 }) {
   return (
     <g transform={`translate(${x} ${y})`}>
@@ -376,7 +456,7 @@ function Home({
         fontWeight="700"
         className="fill-ink-muted"
       >
-        You
+        {label}
       </text>
     </g>
   );
@@ -466,6 +546,85 @@ function Rider({
               <path d="M-10 6 H-3" />
               <path d="M-14 13 H-5" />
               <path d="M-9 20 H-2" />
+            </g>
+          ) : null}
+        </g>
+      </g>
+    </g>
+  );
+}
+
+/** A small intercity bus in the shop's colours, for orders sent by station. Same rules as the rider. */
+function Bus({
+  filter,
+  moving,
+  packing,
+}: {
+  filter: string;
+  moving: boolean;
+  packing: boolean;
+}) {
+  return (
+    <g filter={filter} transform="scale(1.3)">
+      <g className={moving ? "scene-bob" : undefined}>
+        <g transform="translate(-26 -30)">
+          {/* The parcel rides on the roof rack. */}
+          <g className={packing ? "scene-pack" : undefined}>
+            <rect
+              x="30"
+              y="-1"
+              width="13"
+              height="9"
+              rx="2"
+              className="fill-brass"
+            />
+            <path
+              d="M32 3.5 H41"
+              className="stroke-brass-deep"
+              strokeWidth="1.2"
+            />
+          </g>
+          <rect
+            x="0"
+            y="7"
+            width="52"
+            height="20"
+            rx="5"
+            className="fill-enamel"
+          />
+          <rect x="0" y="20" width="52" height="3" className="fill-brass" />
+          <g className="fill-paper">
+            <rect x="5" y="10" width="8" height="7" rx="1.5" />
+            <rect x="16" y="10" width="8" height="7" rx="1.5" />
+            <rect x="27" y="10" width="8" height="7" rx="1.5" />
+            <rect x="38" y="10" width="10" height="8" rx="2" />
+          </g>
+          <circle
+            className={moving ? "scene-wheel" : undefined}
+            cx="12"
+            cy="27"
+            r="5"
+            fill="#16181d"
+          />
+          <circle cx="12" cy="27" r="1.8" fill="#fff" />
+          <circle
+            className={moving ? "scene-wheel" : undefined}
+            cx="40"
+            cy="27"
+            r="5"
+            fill="#16181d"
+          />
+          <circle cx="40" cy="27" r="1.8" fill="#fff" />
+          {moving ? (
+            <g
+              className="scene-speed stroke-enamel"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              opacity="0.5"
+            >
+              <path d="M-10 10 H-3" />
+              <path d="M-14 17 H-5" />
+              <path d="M-9 24 H-2" />
             </g>
           ) : null}
         </g>

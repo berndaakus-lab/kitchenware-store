@@ -6,7 +6,15 @@ export type Job = {
   totalMinor: number;
   currency: string;
   dispatchDetails: string | null;
+  /** How the order goes. Missing means a rider, as every order was before delivery details. */
+  deliveryKind?: "rider" | "station" | "pickup" | null;
+  town?: string | null;
+  station?: string | null;
 };
+
+/** "by VIP to Kumasi", or "to Kumasi" when the station is missing. */
+const busTo = (job: Job) => `${job.station ? `by ${tidy(job.station, 40)} ` : ""}to ${tidy(job.town ?? "your town", 40)}`;
+
 
 // "GHS 245.00", not "GH₵245.00": the cedi sign is outside the basic SMS alphabet and one such
 // character more than halves what fits in a message, so each send costs more.
@@ -25,20 +33,35 @@ const tidy = (text: string, max: number) =>
     .trim()
     .slice(0, max);
 
-/** `trackUrl` is the shop's "Track your order" page, added to the "on its way" message when given. */
-export function smsText(job: Job, store: string, trackUrl?: string): string | null {
+/**
+ * `trackUrl` is the shop's "Track your order" page, added to the "on its way" message when given.
+ * `shopAddress` tells pick-up customers where to come.
+ */
+export function smsText(job: Job, store: string, trackUrl?: string, shopAddress?: string): string | null {
   const n = job.orderNumber;
+  const details = job.dispatchDetails ? ` ${tidy(job.dispatchDetails, 200)}` : "";
+  const track = trackUrl ? ` Track it: ${trackUrl}` : "";
   switch (job.template) {
     case "order_received":
       return `${store}: we saved order ${n} (${amount(job)}) but it isn't paid yet. Open your order link to pay, or contact us.`;
     case "payment_confirmed":
-      return `${store}: we received ${amount(job)} for order ${n}. Thank you. We'll start preparing it.`;
+      return `${store}: we received ${amount(job)} for order ${n}. Thank you. We'll start preparing it.${
+        job.deliveryKind === "station" ? ` We'll send it ${busTo(job)}.` : job.deliveryKind === "pickup" ? " We'll text you when it's ready to collect." : ""
+      }`;
     case "processing":
       return `${store}: order ${n} is being prepared.`;
     case "dispatched":
-      return `${store}: order ${n} is on its way.${job.dispatchDetails ? ` ${tidy(job.dispatchDetails, 200)}` : ""}${trackUrl ? ` Track it: ${trackUrl}` : ""}`;
+      if (job.deliveryKind === "pickup") {
+        return `${store}: order ${n} is ready to collect${shopAddress ? ` at ${tidy(shopAddress, 120)}` : " at our shop"}.${details}`;
+      }
+      if (job.deliveryKind === "station") {
+        return `${store}: order ${n} has been sent ${busTo(job)}.${details} Pay the fare when you collect.${track}`;
+      }
+      return `${store}: order ${n} is on its way.${details}${track}`;
     case "delivered":
-      return `${store}: order ${n} has been delivered. Thank you for shopping with us.`;
+      return job.deliveryKind === "pickup"
+        ? `${store}: order ${n} has been collected. Thank you for shopping with us.`
+        : `${store}: order ${n} has been delivered. Thank you for shopping with us.`;
     case "owner_new_order":
       return `New paid order ${n}: ${amount(job)} from ${tidy(job.customerName, 40)}.`;
     case "owner_attention":
@@ -65,7 +88,16 @@ export function whatsappTemplate(job: Job): { name: string; params: string[] } |
     case "dispatched":
       return {
         name: "order_dispatched",
-        params: [name, n, tidy(job.dispatchDetails ?? "", 300) || "We'll call you if we need anything."],
+        // The approved wording says "is on its way"; {{3}} says how, so station and pick-up customers know what to do.
+        params: [
+          name,
+          n,
+          job.deliveryKind === "pickup"
+            ? tidy(`It is ready for you to collect at our shop. ${job.dispatchDetails ?? ""}`, 300)
+            : job.deliveryKind === "station"
+              ? tidy(`It has been sent ${busTo(job)}. ${job.dispatchDetails ?? ""} Pay the fare when you collect.`, 300)
+              : tidy(job.dispatchDetails ?? "", 300) || "We'll call you if we need anything.",
+        ],
       };
     case "delivered":
       return { name: "order_delivered", params: [name, n] };

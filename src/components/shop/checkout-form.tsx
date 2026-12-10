@@ -12,6 +12,7 @@ import type { DeliveryZone } from "@/lib/catalogue/types";
 import { useCartPricing } from "@/lib/cart/use-cart-pricing";
 import { formatMoney } from "@/lib/money";
 import { useHydrated } from "@/lib/use-hydrated";
+import { DeliveryFields } from "./checkout-delivery-fields";
 import { ProductImage } from "./product-image";
 
 export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
@@ -21,8 +22,17 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
   const formRef = useRef<HTMLFormElement>(null);
   const [details, setDetails] = useState<CheckoutDetails | null>(null);
-  const [filled, setFilled] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
+  // Fields already filled from the account, so each is filled at most once.
+  const filledFields = useRef(new Set<string>());
+  const zoneTouched = useRef(false);
+
+  // React resets the form after each submit, which moves the option's dot back to the first one while the
+  // questions stay on the chosen one. Put the dot back where the customer left it.
+  useEffect(() => {
+    const radios = formRef.current?.elements.namedItem("zoneId");
+    if (radios instanceof RadioNodeList && zoneId) radios.value = zoneId;
+  }, [state, zoneId]);
 
   // When the server says an item changed, pull fresh prices so the cart explains what happened.
   useEffect(() => {
@@ -42,22 +52,41 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
     };
   }, []);
 
-  // Fill only empty fields, once, so nothing the customer has typed is ever replaced.
+  // Same delivery option as last time, unless the customer has already picked one.
+  useEffect(() => {
+    const last = details?.last?.zoneId;
+    if (last && !zoneTouched.current && zones.some((z) => z.id === last)) setZoneId(last);
+  }, [details, zones]);
+
+  // Fill only empty fields, each once, so nothing the customer has typed is ever replaced. Delivery fields
+  // appear when their option is chosen, so this runs again when the option changes.
   useEffect(() => {
     const form = formRef.current;
-    if (!form || !details || filled) return;
+    if (!form || !details || state.status === "error") return;
+    const last = details.last;
+    const answers: [string, string | undefined][] = [
+      ["name", details.name],
+      ["phone", details.phone],
+      ["email", details.email],
+      ["address", last?.address],
+      ["digitalAddress", last?.digitalAddress],
+      ["town", last?.town],
+      ["station", last?.station],
+      ["altPhone", last?.altPhone],
+    ];
     let any = false;
-    for (const [field, value] of [["name", details.name], ["phone", details.phone], ["email", details.email]] as const) {
+    for (const [field, value] of answers) {
+      if (!value || filledFields.current.has(field)) continue;
       const input = form.elements.namedItem(field);
-      if (value && input instanceof HTMLInputElement && !input.value) {
+      if ((input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) && !input.value) {
         input.value = value;
+        filledFields.current.add(field);
         any = true;
       }
     }
-    setFilled(true);
     if (any) setPrefilled(true);
     // The form only exists once the page is hydrated and the cart has items, so re-check when those change.
-  }, [details, filled, hydrated, lines.length]);
+  }, [details, hydrated, lines.length, zoneId, state.status]);
 
   if (!hydrated) {
     return <div aria-busy="true" className="skeleton h-64 rounded-xl" />;
@@ -125,7 +154,13 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
             <p className="mt-3 text-sm text-ink-muted">Add {formatMoney(toFree)} more for free delivery.</p>
           ) : null}
           {fee === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted">Delivery isn’t charged here. You pay for it separately when your order is ready to be sent out.</p>
+            <p className="mt-3 text-sm text-ink-muted">
+              {zone?.kind === "pickup"
+                ? "No delivery to pay: you collect it from our shop."
+                : zone?.kind === "station"
+                  ? "Delivery isn’t charged here. You pay the bus fare when you collect your order."
+                  : "Delivery isn’t charged here. You pay for it separately when your order is ready to be sent out."}
+            </p>
           ) : null}
           <Link href="/cart" className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">
             Change items
@@ -200,7 +235,17 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
                     z.id === zoneId ? "border-enamel bg-surface" : "border-line-strong"
                   }`}
                 >
-                  <input type="radio" name="zoneId" value={z.id} checked={z.id === zoneId} onChange={() => setZoneId(z.id)} className="mt-1 size-4 accent-enamel" />
+                  <input
+                    type="radio"
+                    name="zoneId"
+                    value={z.id}
+                    checked={z.id === zoneId}
+                    onChange={() => {
+                      zoneTouched.current = true;
+                      setZoneId(z.id);
+                    }}
+                    className="mt-1 size-4 accent-enamel"
+                  />
                   <span className="flex-1">
                     <span className="block font-medium">{z.name}</span>
                     {z.feeMinor > 0 && z.freeOverMinor !== null ? (
@@ -217,12 +262,12 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
               {err.zoneId}
             </p>
           ) : null}
-          <Field label="Delivery address" name="address" error={err.address}>
-            <textarea id="address" name="address" rows={3} autoComplete="street-address" required defaultValue={v.address} className={inputClass} {...describedBy("address", err.address)} />
-          </Field>
-          <Field label="Delivery notes (optional)" name="instructions" error={err.instructions} hint="Landmarks, gate codes, the best time to call.">
-            <textarea id="instructions" name="instructions" rows={2} defaultValue={v.instructions} className={inputClass} {...describedBy("instructions", err.instructions, "hint")} />
-          </Field>
+          {zone ? (
+            // Keyed by the way of sending, so switching options starts that option's questions fresh.
+            <div key={zone.kind} className="mt-2 grid gap-4">
+              <DeliveryFields kind={zone.kind} values={v} errors={err} />
+            </div>
+          ) : null}
         </fieldset>
 
         {/* Honeypot: hidden from people and assistive tech, bots tend to fill it. */}

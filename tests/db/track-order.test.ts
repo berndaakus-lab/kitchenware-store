@@ -54,7 +54,7 @@ describe("track_order", () => {
     const o = await order();
     const [row] = await track(o.number, PHONE);
     expect(Object.keys(row).sort()).toEqual(
-      ["closed_at", "delivered_at", "delivery_zone_name", "dispatch_details", "dispatched_at", "order_number", "paid_at", "placed_at", "prepared_at", "status"].sort(),
+      ["closed_at", "delivered_at", "delivery_kind", "delivery_town", "delivery_zone_name", "dispatch_details", "dispatched_at", "order_number", "paid_at", "placed_at", "prepared_at", "status"].sort(),
     );
     expect(row).toMatchObject({ status: "pending_payment", paid_at: null, dispatch_details: null });
   });

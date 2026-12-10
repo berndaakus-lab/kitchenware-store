@@ -1,4 +1,22 @@
+import { isDeliveryKind, isDeliveryWindow, normalizeDigitalAddress, type DeliveryKind, type DeliveryWindow } from "@/lib/delivery/kinds";
 import { normalizePhone } from "@/lib/phone";
+
+/** The delivery answers create_order keeps, by way of sending. Only what fits the way is filled in. */
+export type DeliveryAnswers = {
+  kind: DeliveryKind;
+  town?: string;
+  station?: string;
+  digital_address?: string;
+  lat?: number;
+  lng?: number;
+  window?: DeliveryWindow;
+  recipient_name?: string;
+  recipient_phone?: string;
+  alt_phone?: string;
+};
+
+/** What a pick-up order keeps as its address, so the order list still reads sensibly. */
+export const PICKUP_ADDRESS = "Pick up at the shop";
 
 export type CheckoutInput = {
   items: { id: string; quantity: number }[];
@@ -9,6 +27,7 @@ export type CheckoutInput = {
   email: string | null;
   address: string;
   instructions: string | null;
+  delivery: DeliveryAnswers;
 };
 
 export type CheckoutParse =
@@ -52,9 +71,63 @@ export function parseCheckout(values: Record<string, string>, callingCode: strin
   const emailRaw = (values.email ?? "").trim();
   if (emailRaw && (emailRaw.length > 254 || !EMAIL.test(emailRaw))) errors.email = "Enter a valid email address, or leave this empty.";
 
-  const address = (values.address ?? "").trim();
-  if (!address) errors.address = "Enter the address we should deliver to.";
-  else if (address.length > 500) errors.address = "That address is too long. Keep it under 500 characters.";
+  // The way of sending the customer saw. create_order checks it against the option, in case the shop changed it.
+  const kind: DeliveryKind = isDeliveryKind(values.deliveryKind) ? values.deliveryKind : "rider";
+  const delivery: DeliveryAnswers = { kind };
+  const line = (key: string) => (values[key] ?? "").trim().replace(/\s+/g, " ");
+
+  let address = "";
+  if (kind === "rider") {
+    address = (values.address ?? "").trim();
+    if (!address) errors.address = "Enter the address or area, with a landmark if you can.";
+    else if (address.length > 500) errors.address = "That address is too long. Keep it under 500 characters.";
+
+    const gps = line("digitalAddress");
+    if (gps) {
+      const normal = normalizeDigitalAddress(gps);
+      if (normal) delivery.digital_address = normal;
+      else errors.digitalAddress = "Enter a digital address like GA-123-4567, or leave this empty.";
+    }
+
+    const lat = Number(values.lat);
+    const lng = Number(values.lng);
+    if (values.lat && values.lng && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      delivery.lat = Math.round(lat * 1e6) / 1e6;
+      delivery.lng = Math.round(lng * 1e6) / 1e6;
+    }
+
+    if (isDeliveryWindow(values.window)) delivery.window = values.window;
+  } else if (kind === "station") {
+    const town = line("town");
+    const station = line("station");
+    if (!town) errors.town = "Enter the town we should send it to.";
+    else if (town.length > 80) errors.town = "Keep the town under 80 characters.";
+    if (!station) errors.station = "Enter the station or bus company, for example Kejetia, VIP.";
+    else if (station.length > 80) errors.station = "Keep the station under 80 characters.";
+    delivery.town = town;
+    delivery.station = station;
+    address = `${station}, ${town}`;
+  } else {
+    address = PICKUP_ADDRESS;
+  }
+
+  const recipientName = line("recipientName");
+  const recipientRaw = line("recipientPhone");
+  if (recipientName.length > 120) errors.recipientName = "That name is too long.";
+  else if (recipientName) delivery.recipient_name = recipientName;
+  if (recipientRaw) {
+    const p = normalizePhone(recipientRaw, callingCode);
+    if (p) delivery.recipient_phone = p;
+    else errors.recipientPhone = "Enter their phone number, like 024 123 4567.";
+  }
+  if (recipientName && !recipientRaw) errors.recipientPhone = "Add their phone number so we can reach them.";
+
+  const altRaw = line("altPhone");
+  if (altRaw) {
+    const p = normalizePhone(altRaw, callingCode);
+    if (!p) errors.altPhone = "Enter another number like 024 123 4567, or leave this empty.";
+    else if (p !== phone) delivery.alt_phone = p;
+  }
 
   const instructions = (values.instructions ?? "").trim();
   if (instructions.length > 500) errors.instructions = "Keep delivery notes under 500 characters.";
@@ -65,7 +138,7 @@ export function parseCheckout(values: Record<string, string>, callingCode: strin
   if (Object.keys(errors).length > 0 || !phone) return { ok: false, errors };
   return {
     ok: true,
-    data: { items, zoneId, name, phone, email: emailRaw || null, address, instructions: instructions || null },
+    data: { items, zoneId, name, phone, email: emailRaw || null, address, instructions: instructions || null, delivery },
   };
 }
 
@@ -90,6 +163,10 @@ export function describeOrderError(
       };
     case "BAD_ZONE":
       return { message: "That delivery option isn't available any more. Please choose another." };
+    case "DELIVERY_CHANGED":
+      return { message: "We've just changed how that delivery option works. Please reload the page and check your delivery details." };
+    case "BAD_DELIVERY":
+      return { message: "Please enter the town and station we should send your order to." };
     case "EMPTY_CART":
       return { message: "Your cart is empty." };
     case "BAD_QUANTITY":

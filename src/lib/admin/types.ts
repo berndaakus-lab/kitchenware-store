@@ -1,3 +1,4 @@
+import type { DeliveryKind } from "@/lib/delivery/kinds";
 // Hand-written row types for the admin screens. Replace with `supabase gen types` output
 // once a Supabase project is linked (Phase 2 follow-up).
 
@@ -66,6 +67,7 @@ export type DeliveryZoneRow = {
   free_over_minor: number | null;
   position: number;
   is_active: boolean;
+  kind: DeliveryKind;
 };
 
 export type HomepageRow = {

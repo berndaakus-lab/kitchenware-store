@@ -147,7 +147,7 @@ describe("isProductImagePath", () => {
 describe("parseDeliveryZoneForm", () => {
   it("treats an empty fee as nothing charged on the site", () => {
     const r = parseDeliveryZoneForm({ name: "Accra delivery", fee: "", freeOver: "", position: "1", isActive: "on" });
-    expect(r.ok && r.data).toEqual({ name: "Accra delivery", fee_minor: 0, free_over_minor: null, position: 1, is_active: true });
+    expect(r.ok && r.data).toEqual({ name: "Accra delivery", kind: "rider", fee_minor: 0, free_over_minor: null, position: 1, is_active: true });
   });
   it("converts amounts to pesewas and respects the free-over amount", () => {
     const r = parseDeliveryZoneForm({ name: "Nearby towns", fee: "35.50", freeOver: "500", position: "", isActive: "" });
@@ -159,6 +159,11 @@ describe("parseDeliveryZoneForm", () => {
     expect(parseDeliveryZoneForm({ name: "Accra", fee: "-5" }).ok).toBe(false);
     const r = parseDeliveryZoneForm({ name: "Accra", fee: "0", freeOver: "100" });
     expect(!r.ok && r.errors.freeOver).toBeTruthy();
+  });
+  it("keeps how the option is sent, and refuses an unknown way", () => {
+    const r = parseDeliveryZoneForm({ name: "By bus to your town", fee: "0", kind: "station" });
+    expect(r.ok && r.data.kind).toBe("station");
+    expect(parseDeliveryZoneForm({ name: "By drone", fee: "0", kind: "drone" }).ok).toBe(false);
   });
 });
 

@@ -19,7 +19,16 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 const deleteUser = vi.fn();
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ auth: { admin: { deleteUser } } }) }));
+let lastOrder: Record<string, unknown> | null = null;
+const ordersFor = vi.fn();
+const chain = {
+  select: () => chain,
+  eq: (_col: string, id: string) => (ordersFor(id), chain),
+  order: () => chain,
+  limit: () => chain,
+  maybeSingle: async () => ({ data: lastOrder, error: null }),
+};
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ auth: { admin: { deleteUser } }, from: () => chain }) }));
 
 import { idleAccountState } from "@/lib/account/state";
 import { deleteAccount, getCheckoutDetails, updateProfile } from "./profile";
@@ -47,9 +56,22 @@ describe("getCheckoutDetails", () => {
 
   it("gives a signed-in customer their own saved details, with blanks for anything missing", async () => {
     customer = ama;
-    expect(await getCheckoutDetails()).toEqual({ name: "Ama Mensah", phone: "+233241234567", email: "ama@example.com" });
+    lastOrder = null;
+    expect(await getCheckoutDetails()).toEqual({ name: "Ama Mensah", phone: "+233241234567", email: "ama@example.com", last: null });
     customer = { ...ama, name: null, phone: null };
-    expect(await getCheckoutDetails()).toEqual({ name: "", phone: "", email: "ama@example.com" });
+    expect(await getCheckoutDetails()).toEqual({ name: "", phone: "", email: "ama@example.com", last: null });
+  });
+
+  it("adds where their own last order went, looked up by the signed-in id", async () => {
+    customer = ama;
+    lastOrder = {
+      delivery_zone_id: "zone-1", delivery_kind: "station", delivery_address: "VIP, Kumasi", delivery_town: "Kumasi",
+      delivery_station: "VIP", delivery_digital_address: null, alt_phone: "+233551234567",
+    };
+    expect((await getCheckoutDetails())?.last).toEqual({
+      zoneId: "zone-1", address: "", digitalAddress: "", town: "Kumasi", station: "VIP", altPhone: "+233551234567",
+    });
+    expect(ordersFor).toHaveBeenLastCalledWith("user-1");
   });
 });
 

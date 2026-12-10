@@ -1,4 +1,5 @@
 import "server-only";
+import { orderDelivery, type OrderDelivery } from "@/lib/delivery/summary";
 import { hasPublicSupabaseEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashToken, looksLikeOrderAccess, looksLikeOrderNumber } from "./access";
@@ -16,6 +17,8 @@ export type OrderView = {
   zoneName: string;
   address: string;
   instructions: string | null;
+  /** How and where it goes: rider, station or pick-up, with the extra answers from checkout. */
+  delivery: OrderDelivery;
   /** Rider or courier and any delivery fee to pay, written by the owner when sending the order. */
   dispatchDetails: string | null;
   /** Whether order messages go to this phone: yes, declined at checkout, or stopped since. */
@@ -50,6 +53,8 @@ async function findOrder(number: string, column: "access_token_hash" | "user_id"
     .select(
       `order_number, status, payment_status, needs_attention, customer_name, customer_phone, customer_email,
        delivery_zone_name, delivery_address, delivery_instructions, dispatch_details, notify,
+       delivery_kind, delivery_town, delivery_station, delivery_digital_address, delivery_lat, delivery_lng,
+       recipient_name, recipient_phone, alt_phone, delivery_window,
        subtotal_minor, delivery_fee_minor, total_minor, created_at,
        items:order_items(product_name, unit_price_minor, quantity, line_total_minor, created_at)`,
     )
@@ -79,6 +84,7 @@ async function findOrder(number: string, column: "access_token_hash" | "user_id"
     zoneName: data.delivery_zone_name,
     address: data.delivery_address,
     instructions: data.delivery_instructions,
+    delivery: orderDelivery(data as unknown as Record<string, unknown>),
     dispatchDetails: data.dispatch_details,
     subtotalMinor: data.subtotal_minor,
     deliveryFeeMinor: data.delivery_fee_minor,

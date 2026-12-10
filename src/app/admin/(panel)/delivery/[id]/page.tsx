@@ -19,7 +19,7 @@ export default async function EditDeliveryPage({ params }: PageProps<"/admin/del
   const supabase = await createClient();
   const { data } = await supabase
     .from("delivery_zones")
-    .select("id, name, fee_minor, free_over_minor, position, is_active")
+    .select("id, name, fee_minor, free_over_minor, position, is_active, kind")
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();

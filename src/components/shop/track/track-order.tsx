@@ -77,15 +77,20 @@ export function TrackOrder() {
 
 function Result({ order, heading }: { order: TrackedOrder; heading: RefObject<HTMLHeadingElement | null> }) {
   const scene = sceneFor(order.status);
-  const { title, text } = trackingHeadline(order.status);
+  const { title, text } = trackingHeadline(order.status, order.deliveryKind, order.town);
+  const carrier = order.deliveryKind === "pickup" ? "pickup" : order.deliveryKind === "station" ? "bus" : "bike";
+  const destination = order.deliveryKind === "station" && order.town ? order.town.slice(0, 16) : "You";
+  const moving = scene === "riding" && order.deliveryKind !== "pickup";
   const steps = trackingSteps(order);
   const phone = riderPhone(order.dispatchDetails);
   const { contact } = siteConfig;
   const when =
     order.status === "dispatched" && order.dispatchedAt
-      ? `Sent out ${formatDateTime(order.dispatchedAt)} to ${order.zone}.`
+      ? order.deliveryKind === "pickup"
+        ? `Ready since ${formatDateTime(order.dispatchedAt)}.`
+        : `Sent out ${formatDateTime(order.dispatchedAt)}${order.deliveryKind === "station" ? "" : ` to ${order.zone}`}.`
       : order.status === "delivered" && order.deliveredAt
-        ? `Delivered ${formatDateTime(order.deliveredAt)}.`
+        ? `${order.deliveryKind === "pickup" ? "Collected" : "Delivered"} ${formatDateTime(order.deliveredAt)}.`
         : order.closedAt
           ? `Updated ${formatDateTime(order.closedAt)}.`
           : `Placed ${formatDateTime(order.placedAt)} for ${order.zone}.`;
@@ -102,20 +107,31 @@ function Result({ order, heading }: { order: TrackedOrder; heading: RefObject<HT
             {text} {when}
           </p>
         </div>
-        {scene === "riding" ? (
+        {moving ? (
           <span className="inline-flex items-center gap-2 rounded-full bg-enamel-tint px-3 py-1.5 text-sm font-semibold text-enamel">
             <span aria-hidden="true" className="size-2 rounded-full bg-enamel motion-safe:animate-pulse" />
-            Rider on the road
+            {order.deliveryKind === "station" ? "Bus on the road" : "Rider on the road"}
           </span>
         ) : null}
       </div>
 
       <div className="mt-5 px-3 sm:px-4">
-        <DeliveryScene scene={scene} label={`Illustration of your order's journey from our shop to you. ${title}.`} />
+        <DeliveryScene
+          scene={scene}
+          carrier={carrier}
+          destination={destination}
+          label={
+            order.deliveryKind === "pickup"
+              ? `Illustration of our shop, where you'll collect your order. ${title}.`
+              : `Illustration of your order's journey from our shop to ${order.deliveryKind === "station" && order.town ? order.town : "you"}. ${title}.`
+          }
+        />
       </div>
-      {scene === "riding" ? (
+      {moving ? (
         <p className="px-5 pt-2 text-sm text-ink-muted sm:px-6">
-          The map shows progress, not the rider&apos;s live location. Your rider will call you before arriving.
+          {order.deliveryKind === "station"
+            ? "The map shows progress, not the bus's live location. Use the details below to check with the driver or station."
+            : "The map shows progress, not the rider's live location. Your rider will call you before arriving."}
         </p>
       ) : null}
 
@@ -128,12 +144,14 @@ function Result({ order, heading }: { order: TrackedOrder; heading: RefObject<HT
       {order.dispatchDetails ? (
         <div className="mx-5 mt-6 flex flex-wrap items-center gap-4 rounded-2xl bg-brass-tint p-4 sm:mx-6">
           <div className="min-w-[12rem] flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.06em] text-brass-deep">Delivery details from the shop</p>
+            <p className="text-xs font-bold uppercase tracking-[0.06em] text-brass-deep">
+              {order.deliveryKind === "pickup" ? "Collection details from the shop" : order.deliveryKind === "station" ? "Bus details from the shop" : "Delivery details from the shop"}
+            </p>
             <p className="mt-1 whitespace-pre-line">{order.dispatchDetails}</p>
           </div>
           {phone && order.status === "dispatched" ? (
             <a href={`tel:${phone}`} className={buttonClass("secondary")}>
-              Call rider
+              {order.deliveryKind === "station" ? "Call driver" : order.deliveryKind === "pickup" ? "Call the shop" : "Call rider"}
             </a>
           ) : null}
         </div>

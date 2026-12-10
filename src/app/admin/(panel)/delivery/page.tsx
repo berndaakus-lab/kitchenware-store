@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Chip, EmptyState, cardClass } from "@/components/admin/admin-ui";
 import { Notice, PageHeader, buttonClass } from "@/components/ui";
 import type { DeliveryZoneRow } from "@/lib/admin/types";
+import { DELIVERY_KIND_LABEL } from "@/lib/delivery/kinds";
 import { formatMoney } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,7 +24,7 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/admin/d
   const supabase = await createClient();
   const { data } = await supabase
     .from("delivery_zones")
-    .select("id, name, fee_minor, free_over_minor, position, is_active")
+    .select("id, name, fee_minor, free_over_minor, position, is_active, kind")
     .order("position")
     .order("name");
   const rows = (data ?? []) as DeliveryZoneRow[];
@@ -75,7 +76,10 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/admin/d
             <tbody className="divide-y divide-line">
               {rows.map((z) => (
                 <tr key={z.id} className="transition-colors hover:bg-surface/50">
-                  <th scope="row" className="px-5 py-3 font-medium">{z.name}</th>
+                  <th scope="row" className="px-5 py-3 font-medium">
+                    {z.name}
+                    <span className="block text-sm font-normal text-ink-muted">{DELIVERY_KIND_LABEL[z.kind] ?? DELIVERY_KIND_LABEL.rider}</span>
+                  </th>
                   <td className="px-5 py-3 text-right tabular-nums">{z.fee_minor === 0 ? "None" : formatMoney(z.fee_minor)}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{z.free_over_minor ? formatMoney(z.free_over_minor) : "Not set"}</td>
                   <td className="px-5 py-3">{z.is_active ? <Chip tone="good">Yes</Chip> : <Chip tone="neutral">Hidden</Chip>}</td>

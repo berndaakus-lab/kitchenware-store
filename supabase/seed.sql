@@ -21,10 +21,10 @@ on conflict (slug) do update
       position = excluded.position,
       is_active = true;
 
-insert into public.delivery_zones (name, fee_minor, free_over_minor, position) values
-  ('Local delivery',  0, null, 1),
-  ('Nearby towns',    0, null, 2),
-  ('Store pickup',    0, null, 3)
+insert into public.delivery_zones (name, fee_minor, free_over_minor, position, kind) values
+  ('Local delivery',  0, null, 1, 'rider'),
+  ('Nearby towns',    0, null, 2, 'rider'),
+  ('Store pickup',    0, null, 3, 'pickup')
 on conflict (name) do update
   set fee_minor = excluded.fee_minor,
       free_over_minor = excluded.free_over_minor,

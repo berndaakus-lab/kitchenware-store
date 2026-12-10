@@ -5,6 +5,8 @@ import { changeOrderStatus, saveOrderNotes } from "@/app/admin/(panel)/orders/ac
 import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
 import { idleState } from "@/lib/admin/form-state";
 import { ACTION_LABEL, isDestructive, nextStatuses } from "@/lib/admin/orders";
+import type { DeliveryKind } from "@/lib/delivery/kinds";
+import { SEND_OUT_HINT } from "@/lib/delivery/summary";
 import type { OrderStatus } from "@/lib/orders/status";
 
 const DETAILS_HINT = "The customer sees this: rider or courier, their number, and the delivery fee to pay.";
@@ -15,13 +17,16 @@ export function OrderActions({
   status,
   paymentStatus,
   dispatchDetails,
+  deliveryKind = "rider",
 }: {
   id: string;
   status: OrderStatus;
   paymentStatus: string;
   dispatchDetails: string | null;
+  deliveryKind?: DeliveryKind;
 }) {
   const [state, action, pending] = useActionState(changeOrderStatus, idleState);
+  const sendOut = SEND_OUT_HINT[deliveryKind];
   const next = nextStatuses(status, paymentStatus);
   const forward = next.filter((s) => !isDestructive(s));
   const destructive = next.filter(isDestructive);
@@ -53,11 +58,11 @@ export function OrderActions({
         <form action={action} className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="to" value="dispatched" />
-          <Field label="Delivery details (optional)" name="dispatch_details" hint={DETAILS_HINT}>
-            <textarea id="dispatch_details" name="dispatch_details" rows={3} maxLength={500} defaultValue={dispatchDetails ?? ""} className={inputClass} {...describedBy("dispatch_details", undefined, "hint")} />
+          <Field label={sendOut.label} name="dispatch_details" hint={sendOut.hint}>
+            <textarea id="dispatch_details" name="dispatch_details" rows={3} maxLength={500} placeholder={sendOut.placeholder} defaultValue={dispatchDetails ?? ""} className={inputClass} {...describedBy("dispatch_details", undefined, "hint")} />
           </Field>
           <button type="submit" disabled={pending} className={buttonClass(forward.includes("processing") ? "secondary" : "primary")}>
-            {ACTION_LABEL.dispatched}
+            {deliveryKind === "pickup" ? "Mark as ready for collection" : ACTION_LABEL.dispatched}
           </button>
         </form>
       ) : null}

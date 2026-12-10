@@ -61,6 +61,7 @@ export async function placeOrder(_prev: OrderFormState, formData: FormData): Pro
       p_user_id: userId,
       // An unticked box sends nothing at all, so absence means "no messages".
       p_notify: values.notify === "on",
+      p_delivery: order.delivery,
     });
 
     if (error) {
