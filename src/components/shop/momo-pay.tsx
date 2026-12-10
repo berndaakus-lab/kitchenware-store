@@ -40,7 +40,8 @@ export function MomoPay({ number, token, totalMinor, phone }: { number: string; 
   const [round, setRound] = useState(0);
   const [code, setCode] = useState("");
   const codeSentAt = useRef<number | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  // Set when a prompt is sent; reading the clock while rendering would freeze it into the prerender.
+  const [now, setNow] = useState(0);
   const [sending, startSending] = useTransition();
   const statusRef = useRef<HTMLDivElement>(null);
   const amount = formatMoney(totalMinor);
@@ -225,7 +226,7 @@ export function MomoPay({ number, token, totalMinor, phone }: { number: string; 
 
         <div>
           <button type="submit" disabled={sending} className={buttonClass("primary", "w-full sm:w-auto sm:min-w-56")}>
-            {sending ? <Busy>Sending the prompt…</Busy> : `Pay ${amount} with Mobile Money`}
+            {sending ? <Busy>Sending the prompt…</Busy> : `Pay ${amount} with MoMo`}
           </button>
           <p className="mt-2 text-sm text-ink-muted">We’ll send a payment prompt to this phone. Approve it with your MoMo PIN.</p>
         </div>
@@ -242,11 +243,12 @@ export function MomoPay({ number, token, totalMinor, phone }: { number: string; 
   if (view === "code" && attempt) {
     return (
       <form onSubmit={sendCode} noValidate className="fade-up space-y-4">
-        <div ref={statusRef} tabIndex={-1} className="outline-none">
+        <div ref={statusRef} tabIndex={-1}>
           <p className="font-medium">Enter the code sent to {spacedNumber(attempt.phone)}</p>
+          {note ? <p className="mt-1 max-w-[56ch] text-sm">{note}</p> : null}
           <p className="mt-1 max-w-[56ch] text-sm text-ink-muted">
-            {note ?? "Your network sent a one-time code by SMS. This often happens the first time you pay from a number."} After the
-            code, approve the payment prompt with your MoMo PIN.
+            Your network sends a one-time code by SMS, often the first time you pay from a number. After the code, approve the payment
+            prompt with your MoMo PIN.
           </p>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -284,7 +286,7 @@ export function MomoPay({ number, token, totalMinor, phone }: { number: string; 
     const waited = Math.max(0, Math.round((now - attempt.since) / 1000));
     return (
       <div className="fade-up">
-        <div ref={statusRef} tabIndex={-1} role="status" aria-live="polite" className="outline-none">
+        <div ref={statusRef} tabIndex={-1} role="status" aria-live="polite">
           <p className="font-medium">{view === "done" ? "Payment received. Updating your order…" : "Approve the payment on your phone"}</p>
           {view === "waiting" ? (
             <p className="mt-1 max-w-[56ch] text-sm text-ink-muted">
@@ -322,7 +324,7 @@ export function MomoPay({ number, token, totalMinor, phone }: { number: string; 
 
   if (view === "flagged") {
     return (
-      <div ref={statusRef} tabIndex={-1} role="status" className="fade-up font-medium outline-none">
+      <div ref={statusRef} tabIndex={-1} role="status" className="fade-up font-medium">
         We’ve received a payment, but we need to check it before confirming your order. We’ll contact you shortly.
       </div>
     );
@@ -330,7 +332,7 @@ export function MomoPay({ number, token, totalMinor, phone }: { number: string; 
 
   if (view === "slow") {
     return (
-      <div ref={statusRef} tabIndex={-1} role="status" className="fade-up outline-none">
+      <div ref={statusRef} tabIndex={-1} role="status" className="fade-up">
         <p className="font-medium">We haven’t heard back from your network yet.</p>
         <p className="mt-1 max-w-[56ch] text-sm text-ink-muted">
           If you approved the payment, this page will show it as soon as it arrives. If you didn’t get a prompt, send a new one.
@@ -356,7 +358,7 @@ export function MomoPay({ number, token, totalMinor, phone }: { number: string; 
 
   // failed
   return (
-    <div ref={statusRef} tabIndex={-1} className="fade-up outline-none">
+    <div ref={statusRef} tabIndex={-1} className="fade-up">
       <p role="alert" className="font-medium text-pepper">
         That payment didn’t go through, and you haven’t been charged.
       </p>
