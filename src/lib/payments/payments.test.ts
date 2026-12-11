@@ -75,7 +75,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
-import { startPayment, verifyPayment } from "@/app/actions/payment";
+import { checkMomoPayment, startMomoPayment, startPayment, submitMomoCode, verifyPayment } from "@/app/actions/payment";
 import { POST as webhook } from "@/app/api/paystack/webhook/route";
 import { idlePayState } from "@/lib/payments/state";
 import { hashToken } from "@/lib/orders/access";
@@ -116,6 +116,11 @@ let calls: Call[] = [];
 let verifyData: Record<string, unknown> | ((ref: string) => Record<string, unknown>) = {};
 let initFails = false;
 let unknownRefs = new Set<string>();
+// Mobile Money charges
+let chargeData: Record<string, unknown> = {};
+let chargeRefusal: string | null = null;
+let chargeDrops = 0; // how many /charge calls fail to reach Paystack
+let otpRefusal: string | null = null;
 
 function fakePaystack() {
   vi.stubGlobal(
@@ -129,6 +134,24 @@ function fakePaystack() {
       if (url.endsWith("/transaction/initialize")) {
         if (initFails) return json({ status: false, message: "Invalid key" }, 401);
         return json({ status: true, data: { authorization_url: `https://checkout.paystack.com/${body?.reference}`, reference: body?.reference } });
+      }
+      if (url.endsWith("/charge/submit_otp")) {
+        if (otpRefusal) return json({ status: false, message: otpRefusal }, 400);
+        return json({ status: true, data: { reference: body?.reference, status: "pay_offline", display_text: "Please complete authorization on your phone" } });
+      }
+      if (url.endsWith("/charge")) {
+        if (chargeDrops > 0) {
+          chargeDrops--;
+          throw new TypeError("fetch failed");
+        }
+        if (chargeRefusal) return json({ status: false, message: chargeRefusal }, 400);
+        return json({ status: true, data: { reference: body?.reference, status: "pay_offline", ...chargeData } });
+      }
+      const c = /\/charge\/([^/]+)$/.exec(url);
+      if (c) {
+        const ref = decodeURIComponent(c[1]);
+        if (unknownRefs.has(ref)) return json({ status: false, message: "Charge not found" }, 404);
+        return json({ status: true, data: { reference: ref, status: "pay_offline", ...chargeData } });
       }
       const m = /\/transaction\/verify\/(.+)$/.exec(url);
       if (m) {
@@ -193,6 +216,10 @@ beforeEach(async () => {
   verifyData = {};
   initFails = false;
   unknownRefs = new Set();
+  chargeData = {};
+  chargeRefusal = null;
+  chargeDrops = 0;
+  otpRefusal = null;
   revalidateTag.mockClear();
   fakePaystack();
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -392,6 +419,172 @@ describe("verifyPayment (return from Paystack)", () => {
     verifyData = success(o.total);
     expect(await verifyPayment(o.number, TOKEN_B)).toBe("unavailable");
     expect((await orderRow(o.id)).payment_status).toBe("unpaid");
+  });
+});
+
+describe("Mobile Money on the site", () => {
+  async function ghsOrder(opts: Parameters<typeof placeOrder>[0] = {}) {
+    const o = await placeOrder(opts);
+    await db.query(`update public.orders set currency = 'GHS' where id = $1`, [o.id]);
+    return o;
+  }
+  const charges = () => calls.filter((c) => c.url.endsWith("/charge"));
+  async function sent(number: string, phone = "024 123 4567", network = "mtn", token = TOKEN) {
+    const r = await startMomoPayment(number, token, phone, network);
+    if (r.status !== "sent") throw new Error(`expected sent, got ${JSON.stringify(r)}`);
+    return r;
+  }
+
+  it("sends a prompt for the order's total from the database to the customer's number and network", async () => {
+    const o = await ghsOrder({ quantity: 2 });
+    const r = await sent(o.number, "+233 24 123 4567", "mtn");
+
+    expect(r.reference).toMatch(/^KW-\d{6}-[0-9a-f]{12}$/);
+    expect(r.needsCode).toBe(false);
+    expect(charges()).toHaveLength(1);
+    expect(charges()[0].body).toMatchObject({
+      amount: o.total,
+      currency: "GHS",
+      reference: r.reference,
+      mobile_money: { phone: "0241234567", provider: "mtn" },
+      metadata: { order_number: o.number },
+    });
+    expect(await paymentsFor(o.id)).toEqual([{ reference: r.reference, status: "pending", amount_minor: o.total }]);
+  });
+
+  it("checks the number, the network and the order before contacting Paystack", async () => {
+    const o = await ghsOrder();
+    expect(await startMomoPayment(o.number, TOKEN, "12345", "mtn")).toMatchObject({ status: "error", message: expect.stringMatching(/10-digit/) });
+    expect(await startMomoPayment(o.number, TOKEN, "0241234567", "tgo")).toMatchObject({ status: "error", message: expect.stringMatching(/network/) });
+    expect(await startMomoPayment(o.number, TOKEN_B, "0241234567", "mtn")).toMatchObject({ status: "error", message: "We couldn't find that order." });
+    expect(calls).toHaveLength(0);
+    expect(await paymentsFor(o.id)).toHaveLength(0);
+  });
+
+  it("won't send a prompt for stock that sold out after the order", async () => {
+    const o = await ghsOrder({ quantity: 3 });
+    await db.query(`update public.products set stock_quantity = 2 where id = $1`, [panId]);
+    const r = await startMomoPayment(o.number, TOKEN, "0241234567", "mtn");
+    expect(r).toMatchObject({ status: "error", message: expect.stringMatching(/only have 2 of .* left/) });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("only charges cedis, and closes the attempt for any other currency", async () => {
+    const o = await placeOrder(); // NGN
+    const r = await startMomoPayment(o.number, TOKEN, "0241234567", "mtn");
+    expect(r).toMatchObject({ status: "error", message: expect.stringMatching(/cedis/) });
+    expect(calls).toHaveLength(0);
+    expect((await paymentsFor(o.id))[0].status).toBe("failed");
+  });
+
+  it("shows Paystack's reason when it refuses, and closes the attempt", async () => {
+    const o = await ghsOrder();
+    chargeRefusal = "Invalid mobile money number";
+    const r = await startMomoPayment(o.number, TOKEN, "0241234567", "mtn");
+    expect(r).toMatchObject({ status: "error" });
+    expect(r.status === "error" && r.message).toContain("Invalid mobile money number");
+    expect(r.status === "error" && r.message).toContain("Nothing has been charged");
+    expect((await paymentsFor(o.id))[0].status).toBe("failed");
+    expect((await orderRow(o.id)).payment_status).toBe("unpaid");
+  });
+
+  it("retries once with the same reference when Paystack can't be reached", async () => {
+    const o = await ghsOrder();
+    chargeDrops = 1;
+    const r = await sent(o.number);
+    expect(charges()).toHaveLength(2);
+    expect(charges().map((c) => c.body!.reference)).toEqual([r.reference, r.reference]);
+    expect((await paymentsFor(o.id)).map((p) => p.status)).toEqual(["pending"]);
+  });
+
+  it("keeps the attempt open, not failed, when it still can't tell whether the charge started", async () => {
+    const o = await ghsOrder();
+    chargeDrops = 2;
+    const r = await sent(o.number);
+    expect((await paymentsFor(o.id))[0]).toMatchObject({ reference: r.reference, status: "pending" });
+  });
+
+  it("asks for the SMS code when Paystack wants one, then sends it", async () => {
+    const o = await ghsOrder();
+    chargeData = { status: "send_otp", display_text: "Please enter the OTP sent to your phone" };
+    const r = await sent(o.number);
+    expect(r).toMatchObject({ needsCode: true, message: "Please enter the OTP sent to your phone" });
+    expect(await checkMomoPayment(o.number, TOKEN, r.reference, 5)).toMatchObject({ status: "code" });
+
+    expect(await submitMomoCode(o.number, TOKEN, r.reference, "12")).toMatchObject({ status: "error" });
+    expect(calls.some((c) => c.url.endsWith("/submit_otp"))).toBe(false);
+
+    otpRefusal = "Invalid OTP";
+    expect(await submitMomoCode(o.number, TOKEN, r.reference, "123456")).toMatchObject({ status: "error", message: expect.stringContaining("Invalid OTP") });
+    otpRefusal = null;
+    expect(await submitMomoCode(o.number, TOKEN, r.reference, "123456")).toEqual({ status: "ok" });
+    expect(calls.filter((c) => c.url.endsWith("/submit_otp")).at(-1)!.body).toEqual({ otp: "123456", reference: r.reference });
+  });
+
+  it("won't take a code for someone else's payment", async () => {
+    const o = await ghsOrder();
+    const r = await sent(o.number);
+    expect(await submitMomoCode(o.number, TOKEN_B, r.reference, "123456")).toMatchObject({ status: "error" });
+    expect(await submitMomoCode(o.number, TOKEN, "KW-000000-aaaaaaaaaaaa", "123456")).toMatchObject({ status: "error" });
+    expect(calls.some((c) => c.url.endsWith("/submit_otp"))).toBe(false);
+  });
+
+  it("waits while the prompt is on the phone, then confirms the payment once", async () => {
+    const o = await ghsOrder();
+    const r = await sent(o.number);
+    expect(await checkMomoPayment(o.number, TOKEN, r.reference, 10)).toMatchObject({ status: "pending" });
+
+    chargeData = { status: "success" };
+    verifyData = success(o.total, { currency: "GHS" });
+    expect(await checkMomoPayment(o.number, TOKEN, r.reference, 20)).toEqual({ status: "paid" });
+    expect(await orderRow(o.id)).toMatchObject({ status: "paid", payment_status: "paid" });
+    expect(await panStock()).toBe(panStockAtStart - 1);
+
+    // Settled: nothing more to wait for, and nothing is applied twice.
+    expect(await checkMomoPayment(o.number, TOKEN, r.reference, 25)).toEqual({ status: "unavailable" });
+    expect(await panStock()).toBe(panStockAtStart - 1);
+  });
+
+  it("doesn't believe an early 'failed' while the customer may still approve", async () => {
+    const o = await ghsOrder();
+    const r = await sent(o.number);
+    chargeData = { status: "failed", gateway_response: "Declined" };
+    verifyData = { status: "failed", amount: o.total, currency: "GHS", gateway_response: "Declined" };
+
+    expect(await checkMomoPayment(o.number, TOKEN, r.reference, 30)).toMatchObject({ status: "pending" });
+    expect((await paymentsFor(o.id))[0].status).toBe("pending");
+
+    expect(await checkMomoPayment(o.number, TOKEN, r.reference, 125)).toEqual({ status: "failed", message: "Declined" });
+    expect((await paymentsFor(o.id))[0].status).toBe("failed");
+    expect((await orderRow(o.id)).payment_status).toBe("unpaid");
+  });
+
+  it("fails an attempt Paystack never received, after giving it a moment", async () => {
+    const o = await ghsOrder();
+    chargeDrops = 2;
+    const r = await sent(o.number);
+    unknownRefs.add(r.reference);
+    expect(await checkMomoPayment(o.number, TOKEN, r.reference, 10)).toMatchObject({ status: "pending" });
+    expect(await checkMomoPayment(o.number, TOKEN, r.reference, 50)).toMatchObject({ status: "failed" });
+    expect((await paymentsFor(o.id))[0].status).toBe("failed");
+  });
+
+  it("tells a stranger nothing about someone else's payment", async () => {
+    const o = await ghsOrder();
+    const r = await sent(o.number);
+    calls = [];
+    expect(await checkMomoPayment(o.number, TOKEN_B, r.reference, 10)).toEqual({ status: "unavailable" });
+    const other = await ghsOrder({ token: TOKEN_B });
+    expect(await checkMomoPayment(other.number, TOKEN_B, r.reference, 10)).toEqual({ status: "unavailable" });
+    expect(calls.filter((c) => c.url.includes("/charge/"))).toHaveLength(0);
+  });
+
+  it("a new prompt closes the earlier one", async () => {
+    const o = await ghsOrder();
+    await sent(o.number);
+    await sent(o.number, "0201234567", "vod");
+    expect((await paymentsFor(o.id)).map((p) => p.status).sort()).toEqual(["abandoned", "pending"]);
+    expect(charges().at(-1)!.body).toMatchObject({ mobile_money: { phone: "0201234567", provider: "vod" } });
   });
 });
 

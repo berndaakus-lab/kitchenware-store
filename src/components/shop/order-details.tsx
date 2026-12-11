@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CopyLink } from "@/components/shop/copy-link";
+import { MomoPay } from "@/components/shop/momo-pay";
 import { OrderMessages } from "@/components/shop/order-messages";
 import { PayButton } from "@/components/shop/pay-button";
 import { PaymentReturn } from "@/components/shop/payment-return";
@@ -11,6 +12,7 @@ import { formatMoney } from "@/lib/money";
 import { notificationSettings } from "@/lib/notifications/config";
 import type { OrderView } from "@/lib/orders/queries";
 import { ORDER_STATUS_LABEL } from "@/lib/orders/status";
+import { MOMO_CURRENCY } from "@/lib/payments/momo";
 import { paystackSecret } from "@/lib/paystack/client";
 
 /**
@@ -35,6 +37,8 @@ export function OrderDetails({
   const firstName = order.customerName.split(" ")[0];
   // Say nothing about messages if none can be sent.
   const showMessages = order.messages !== "declined" && notificationSettings().customerChannels.length > 0;
+  // Mobile Money on this page is for cedi payments; anything else uses Paystack's page only.
+  const momo = siteConfig.currency === MOMO_CURRENCY;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-5 pb-8 pt-10 sm:px-8">
@@ -99,7 +103,21 @@ export function OrderDetails({
               <p className="mb-4 max-w-[56ch] text-ink-muted">
                 Pay securely to confirm your order.{guest ? " Keep this page’s link to come back to it." : ""}
               </p>
-              <PayButton number={order.orderNumber} token={token} totalMinor={order.totalMinor} />
+              {momo ? (
+                <>
+                  <MomoPay number={order.orderNumber} token={token} totalMinor={order.totalMinor} phone={order.customerPhone} />
+                  <details className="mt-6 border-t border-line pt-4">
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline underline-offset-4">
+                      Pay with card or another method
+                    </summary>
+                    <div className="mt-3">
+                      <PayButton number={order.orderNumber} token={token} totalMinor={order.totalMinor} />
+                    </div>
+                  </details>
+                </>
+              ) : (
+                <PayButton number={order.orderNumber} token={token} totalMinor={order.totalMinor} />
+              )}
               {guest ? (
                 <div className="mt-4">
                   <CopyLink />

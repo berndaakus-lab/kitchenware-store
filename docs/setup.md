@@ -40,6 +40,8 @@ Checkout (Phase 4) calls `create_order` with the service-role key, so `SUPABASE_
 
 The store is set up for Ghana: `NEXT_PUBLIC_CURRENCY=GHS`, `NEXT_PUBLIC_LOCALE=en-GH`, `NEXT_PUBLIC_PHONE_CALLING_CODE=233` (these are also the defaults). Your Paystack account must be a Ghana account so GHS and mobile money are available at checkout.
 
+Customers pay with Mobile Money on the order page itself. They confirm their MoMo number and network (MTN, Telecel or AirtelTigo), and Paystack sends an approval prompt to their phone. Sometimes Paystack first asks for a one-time code the customer gets by SMS; the page asks for it. Mobile Money must be switched on for your Paystack account (in Paystack's settings, under payment channels). Cards and every other method stay available under **Pay with card or another method**, which opens Paystack's own page. In test mode, use Paystack's test Mobile Money numbers from its documentation; real numbers won't get a prompt.
+
 Orders are paid by exact total. A payment whose amount or currency differs, a second payment for an order already paid, and a payment for a cancelled order are all recorded and flagged on the order (`needs_attention`) instead of being applied. Stock is taken when payment is confirmed.
 
 ## Customer accounts (Supabase Auth)

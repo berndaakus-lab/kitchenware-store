@@ -16,8 +16,12 @@ export type PaystackTransaction = {
 };
 
 export class PaystackError extends Error {
-  /** True when Paystack has no record of the reference (the payment never started there). */
-  constructor(message: string, readonly notFound = false) {
+  /**
+   * notFound: Paystack has no record of the reference (the payment never started there).
+   * uncertain: Paystack couldn't be reached or failed on its side, so we don't know whether the
+   * request took effect. Never treat that as a refusal.
+   */
+  constructor(message: string, readonly notFound = false, readonly uncertain = false) {
     super(message);
   }
 }
@@ -39,13 +43,82 @@ async function call(path: string, init: RequestInit & { secret: string }): Promi
       headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json", ...rest.headers },
     });
   } catch {
-    throw new PaystackError("Could not reach Paystack");
+    throw new PaystackError("Could not reach Paystack", false, true);
   }
   const body = (await res.json().catch(() => null)) as { status?: boolean; message?: string; data?: unknown } | null;
   if (!res.ok || !body || body.status !== true) {
-    throw new PaystackError(body?.message ? `Paystack: ${body.message}` : `Paystack returned ${res.status}`, res.status === 404);
+    throw new PaystackError(
+      body?.message ? `Paystack: ${body.message}` : `Paystack returned ${res.status}`,
+      res.status === 404,
+      res.status >= 500 || (!body && !res.ok),
+    );
   }
   return body.data;
+}
+
+/** Where a direct (Mobile Money) charge stands, as Paystack's charge endpoints report it. */
+export type ChargeState = {
+  /** success | failed | send_otp | pay_offline | pending | ongoing | ... */
+  status: string;
+  /** What Paystack suggests telling the customer, such as "Please complete authorization on your phone". */
+  displayText: string | null;
+  gatewayResponse: string | null;
+};
+
+function toChargeState(data: unknown): ChargeState {
+  const d = (data ?? {}) as Record<string, unknown>;
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  return {
+    status: typeof d.status === "string" ? d.status : "unknown",
+    displayText: text(d.display_text) ?? text(d.message),
+    gatewayResponse: text(d.gateway_response),
+  };
+}
+
+/**
+ * Charge a Mobile Money wallet directly: Paystack sends an approval prompt to the customer's phone.
+ * Calling it again with the same reference can never charge twice; Paystack refuses the duplicate.
+ */
+export async function chargeMobileMoney(input: {
+  email: string;
+  amountMinor: number;
+  currency: string;
+  reference: string;
+  phone: string;
+  provider: string;
+  metadata: Record<string, unknown>;
+}): Promise<ChargeState> {
+  const secret = paystackSecret();
+  if (!secret) throw new PaystackError("Paystack is not configured");
+  const data = await call("/charge", {
+    method: "POST",
+    secret,
+    body: JSON.stringify({
+      email: input.email,
+      amount: input.amountMinor,
+      currency: input.currency,
+      reference: input.reference,
+      mobile_money: { phone: input.phone, provider: input.provider },
+      metadata: input.metadata,
+    }),
+  });
+  return toChargeState(data);
+}
+
+/** Send the one-time code the customer received by SMS, when Paystack asks for one before the prompt. */
+export async function submitChargeOtp(reference: string, otp: string): Promise<ChargeState> {
+  const secret = paystackSecret();
+  if (!secret) throw new PaystackError("Paystack is not configured");
+  const data = await call("/charge/submit_otp", { method: "POST", secret, body: JSON.stringify({ otp, reference }) });
+  return toChargeState(data);
+}
+
+/** Where a charge stands now, including whether Paystack is waiting for a code. */
+export async function checkCharge(reference: string): Promise<ChargeState> {
+  const secret = paystackSecret();
+  if (!secret) throw new PaystackError("Paystack is not configured");
+  const data = await call(`/charge/${encodeURIComponent(reference)}`, { method: "GET", secret });
+  return toChargeState(data);
 }
 
 export async function initializeTransaction(input: {
