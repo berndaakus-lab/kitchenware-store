@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CopyLink } from "@/components/shop/copy-link";
 import { MomoPay } from "@/components/shop/momo-pay";
 import { OrderMessages } from "@/components/shop/order-messages";
 import { PayButton } from "@/components/shop/pay-button";
@@ -78,18 +77,11 @@ export function OrderDetails({
               {order.customerPhone}. Please don’t pay again.
             </p>
           ) : !paystackSecret() ? (
-            <>
-              <p className="mt-2 max-w-[56ch] text-ink-muted">
-                {guest
-                  ? "Online payment isn’t available right now. Your order is saved, and this page is its private link. Keep it to come back and pay."
-                  : "Online payment isn’t available right now. Your order is saved in your account, so you can come back and pay."}
-              </p>
-              {guest ? (
-                <div className="mt-4">
-                  <CopyLink />
-                </div>
-              ) : null}
-            </>
+            <p className="mt-2 max-w-[56ch] text-ink-muted">
+              {guest
+                ? "Online payment isn’t available right now. Your order is saved, and this page is its private link. Keep it to come back and pay."
+                : "Online payment isn’t available right now. Your order is saved in your account, so you can come back and pay."}
+            </p>
           ) : returning ? (
             <div className="mt-3">
               <PaymentReturn number={order.orderNumber} token={token}>
@@ -101,7 +93,7 @@ export function OrderDetails({
           ) : (
             <div className="mt-3">
               <p className="mb-4 max-w-[56ch] text-ink-muted">
-                Pay securely to confirm your order.{guest ? " Keep this page’s link to come back to it." : ""}
+                Pay securely to confirm your order.
               </p>
               {momo ? (
                 <>
@@ -118,11 +110,6 @@ export function OrderDetails({
               ) : (
                 <PayButton number={order.orderNumber} token={token} totalMinor={order.totalMinor} />
               )}
-              {guest ? (
-                <div className="mt-4">
-                  <CopyLink />
-                </div>
-              ) : null}
             </div>
           )}
         </section>
