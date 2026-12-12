@@ -1,4 +1,7 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { decideIdle, IDLE_COOKIE, idleCookieOptions, signStamp } from "@/lib/admin/idle";
+import { serverEnv } from "@/lib/env.server";
 import { carryCookies, refreshSession } from "@/lib/supabase/session";
 
 const LOGIN_PATH = "/admin/login";
@@ -40,7 +43,33 @@ export async function proxy(request: NextRequest) {
     );
   }
 
+  // Idle limit: an admin who hasn't made a request for an hour is signed out. Runs for pages and
+  // Server Action POSTs alike, so there is no way around it by staying on an open page.
+  const secret = serverEnv().SUPABASE_SERVICE_ROLE_KEY;
+  const now = Date.now();
+  const idle = await decideIdle(request.cookies.get(IDLE_COOKIE)?.value, now, secret);
+  if (idle.expired) return endIdleSession(request, supabase, pathname);
+  if (idle.touch) response.cookies.set(IDLE_COOKIE, await signStamp(now, secret), idleCookieOptions);
+
   return response;
+}
+
+/** Sign the admin out here and on the server, clear their cookies, and send them to sign in again. */
+async function endIdleSession(request: NextRequest, supabase: SupabaseClient, pathname: string) {
+  // Ends this browser's session on Supabase too, so the old refresh token can't be used again.
+  await supabase.auth.signOut({ scope: "local" });
+
+  const loginUrl = new URL(LOGIN_PATH, request.url);
+  loginUrl.searchParams.set("next", pathname);
+  loginUrl.searchParams.set("reason", "idle");
+  const redirect = NextResponse.redirect(loginUrl);
+  // The sign-out above can't reach this response, so clear the session cookies directly.
+  for (const { name } of request.cookies.getAll()) {
+    if (name === IDLE_COOKIE) redirect.cookies.set(name, "", { path: idleCookieOptions.path, maxAge: 0 });
+    else if (name.startsWith("sb-")) redirect.cookies.set(name, "", { path: "/", maxAge: 0 });
+  }
+  redirect.headers.set("cache-control", "no-store");
+  return redirect;
 }
 
 // Only routes that depend on a signed-in user. Public storefront pages skip the proxy
