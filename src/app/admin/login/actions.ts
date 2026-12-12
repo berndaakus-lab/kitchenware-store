@@ -1,8 +1,11 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeAdminNext } from "@/lib/admin/auth";
+import { IDLE_COOKIE, idleCookieOptions, signStamp } from "@/lib/admin/idle";
+import { serverEnv } from "@/lib/env.server";
 import { errorState, formValues, type FormState } from "@/lib/admin/form-state";
 import { allow, visitor } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -38,6 +41,9 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     await supabase.auth.signOut({ scope: "local" });
     return errorState("This account doesn't have admin access.", undefined, { email: parsed.data.email });
   }
+
+  // The idle clock starts now, so a stamp left over from an earlier session can't sign this one out.
+  (await cookies()).set(IDLE_COOKIE, await signStamp(Date.now(), serverEnv().SUPABASE_SERVICE_ROLE_KEY), idleCookieOptions);
 
   redirect(safeAdminNext(values.next));
 }

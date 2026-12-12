@@ -78,5 +78,13 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/admin/log
 
   if (await getAdmin()) redirect(next);
 
-  return <LoginForm next={next} />;
+  const reason = Array.isArray(params.reason) ? params.reason[0] : params.reason;
+  return (
+    <div className="flex flex-col gap-5">
+      {reason === "idle" ? (
+        <Notice kind="info">You were signed out after an hour without activity. Sign in again to carry on.</Notice>
+      ) : null}
+      <LoginForm next={next} />
+    </div>
+  );
 }

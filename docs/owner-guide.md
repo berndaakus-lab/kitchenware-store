@@ -59,6 +59,7 @@ Changes appear in the shop within a few moments.
 ## Looking after the account
 
 - Use a long password that you use nowhere else, and don't share the admin login. Add each helper as their own admin (docs/setup.md).
+- The admin area signs you out after an hour without activity, so a computer left open can't be used by someone else. Opening a page or saving something counts as activity; a page sitting open does not. Sign in again and you land back where you were. To sign out right away, use **Sign out**.
 - Turn on two-factor sign-in for your Supabase, Vercel, Paystack, GitHub and email accounts. Anyone who gets into those gets into the shop.
 - Customer details are private. Don't copy them anywhere you don't need to.
 
