@@ -9,7 +9,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 
 **Status key:** `Not started` · `In progress` · `Done`
 
-**Overall:** Phases 0 to 8 done (approved). Phase 9 code and guides are done; going live (docs/launch.md) needs the owner's accounts. The admin redesign (phases A to G) is done and merged. Live checks (Supabase, Paystack test mode, Core Web Vitals on a deployed build) are still pending.
+**Overall:** Phases 0 to 8 done (approved). Phase 9 code and guides are done; going live (docs/launch.md) needs the owner's accounts. The admin redesign (phases A to G) is done and merged. Since then, six more changes are merged (see "After phase 9" at the end): customer account extras, order tracking, delivery details, Mobile Money paid on the site, and an admin idle sign-out. Live payments are blocked until Paystack activates payment channels on the owner's account. Other live checks (Paystack test mode, Core Web Vitals on a deployed build, real messages) are still pending.
 
 ---
 
@@ -143,7 +143,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 - Stock is taken when payment is confirmed. If stock ran out in between, the customer still gets their order (they have paid), what stock remains is taken, and the order is flagged `needs_attention` with a note for the owner.
 - Anything unexpected is recorded and flagged, never silently applied: wrong amount or currency, a second payment for an order already paid, a payment for a cancelled order. The customer sees a calm "we need to check this" message and no Pay button, so they don't pay again.
 - Stock is re-checked when payment starts, before anything is charged, so nobody is sent to pay for something that sold out after they ordered (they are told nothing was charged and to get in touch).
-- Store market is Ghana (GHS, pesewas, +233 phone numbers). Defaults in `src/config/site.ts` and `.env.example` now say so. Paystack's hosted checkout offers mobile money for GHS, so no separate direct mobile-money flow was built; revisit only if testing shows the hosted page is too clunky for customers.
+- Store market is Ghana (GHS, pesewas, +233 phone numbers). Defaults in `src/config/site.ts` and `.env.example` now say so. Paystack's hosted checkout offers mobile money for GHS, so no separate direct mobile-money flow was built here. _(Changed later: customers now pay with Mobile Money on the order page itself, with the hosted page kept for cards. See "After phase 9".)_
 - Delivery is not charged on the site: the customer pays for it separately when the order is ready to be sent out. Sample zones have no fee, the checkout and order page show no delivery line and say so, and the free-delivery banner is gone. The fee mechanism (zone fee, free-over threshold) is kept and tested in case that ever changes; it only shows when a zone has a fee.
 - `seed.sql` is now a full upsert (safe to run any number of times; it puts the sample rows back to their sample values and never touches other rows) and uses GHS-scale prices (pesewas). The dev fixtures match it.
 - Starting a new attempt closes the previous one. Paystack needs an email, so guests who gave only a phone number get a placeholder address on the store's domain.
@@ -227,7 +227,7 @@ Progress tracker for the premium kitchenware e-commerce site.
 **Summary**
 - Tests: 245 passing (22 new). Typecheck, lint and `next build` pass. Sign-in, sign-up, confirm, account and order pages checked at phone width with stand-in data.
 - New: migration `customer_accounts`, `supabase/templates/`, sign-in, sign-up, password and account pages. Checkout now links orders to the signed-in customer.
-- Outstanding: no live run against Supabase; checkout does not pre-fill a signed-in customer's details; no screen to edit name or phone or delete the account; Supabase's per-address sign-in limits may see all customers as one server (look at in Phase 9).
+- Outstanding: no live run against Supabase; Supabase's per-address sign-in limits may see all customers as one server (look at in Phase 9). _(Since resolved in #15: checkout pre-fills a signed-in customer's details, and customers can edit their details and delete their account.)_
 
 ---
 
@@ -287,8 +287,8 @@ Progress tracker for the premium kitchenware e-commerce site.
 - Tests: 291 passing (17 new), including a check that visitors and customers can call only the intended database functions. Typecheck, lint and `next build` pass.
 - Security review: database permissions, admin actions and headers checked. Added rate limits, a content security policy, HSTS and no-referrer on private pages. No outside penetration test.
 - axe found no violations on the pages checked (shop, product, checkout, sign-in, account, order, admin) after fixing the cart link label and repeated image descriptions.
-- Outstanding: nothing has run against real Supabase, Paystack, Arkesel or Meta; no Lighthouse run; Supabase types not generated; checkout does not pre-fill a signed-in customer's details; customers cannot edit or delete their account themselves.
-- Since resolved: delivery options now have an admin screen (Delivery > Add delivery option), and the shop name is set to "Efuabless Pot & Pan" in `src/config/site.ts`.
+- Outstanding: nothing has run against real Arkesel or Meta; no Lighthouse run; Supabase types not generated. Orders and the admin now run against the real Supabase project; payments do not yet (Paystack channels, see "After phase 9").
+- Since resolved: delivery options now have an admin screen (Delivery > Add delivery option), and the shop name is set to "Efuabless Pot & Pan" in `src/config/site.ts`. Checkout pre-fill and customer edit/delete are done (#15).
 
 ---
 
@@ -312,4 +312,31 @@ A "Modern Retail Operations" look for the admin: navy sidebar, porcelain workspa
 **Summary**
 - Tests: 340 passing at the end of phase G (11 new database tests for the chart functions). Typecheck, lint and `next build` pass on every phase.
 - Checked in the browser against stand-in data at desktop and phone width; not against a real database.
-- Outstanding: apply `20261212100000_admin_dashboard_charts.sql` to the live Supabase project (until then the phase G cards stay hidden); no screen reader or automated accessibility scan of the new admin; tablet widths and some pages (categories, delivery, homepage editor) not looked at on a phone; the store, payment and notification settings screens were not built.
+- Outstanding: apply `20261212100000_admin_dashboard_charts.sql` to the live Supabase project (until then the phase G cards stay hidden); no screen reader or automated accessibility scan of the new admin; tablet widths and some pages (categories, delivery, homepage editor) not looked at on a phone; the store, payment and notification settings screens were not built. _(Since resolved: the owner applied `20261212100000_admin_dashboard_charts.sql`.)_
+
+---
+
+## After phase 9: extra features
+**Status:** Done (approved and merged, PRs #15 to #20). Each was approved and merged on its own. The database changes in #16 and #17 were approved separately and have been applied to the live Supabase project by the owner (migrations `20261213100000_track_order.sql` and `20261214100000_delivery_details.sql`).
+
+- [x] **Customer account extras (#15):** checkout pre-fills a signed-in customer's details, customers can edit their name and phone and delete their account.
+- [x] **Track your order (#16):** `/track` finds an order by order number and phone, with an animated delivery scene and a plain-words headline. New function `track_order` (service role only; returns only what the page shows).
+- [x] **Delivery details (#17):** each delivery option is a rider, a bus station or a pick-up. Checkout asks the matching questions (address and optional location pin and digital address for riders; town and station for buses; nothing extra for pick-up; optional different receiver and second phone). The admin order page, customer order page, tracking page and messages all use the right wording and buttons per kind. `create_order` gained an optional `p_delivery` argument; prices, fees, totals, stock and payment are unchanged.
+- [x] **Mobile Money paid on the site (#18):** the order page asks for the MoMo number and network, Paystack sends an approval prompt to the phone, and the page waits (asking for the SMS code when Paystack wants one). Cards and other methods stay on Paystack's hosted page. The same `begin_payment`, `confirm_payment`, `fail_payment` and webhook are used, so the amount, stock check and confirmation are unchanged. No database change.
+- [x] **Payment box cleanup (#19):** the copy-link button is gone from the payment box.
+- [x] **Admin idle sign-out (#20):** an admin is signed out after an hour without a request. A signed activity cookie is checked in `src/proxy.ts` for pages and Server Actions, and sign-in restarts the clock.
+
+**Decisions**
+- Supabase's own inactivity setting needs a paid plan, so the idle limit lives in the app.
+- Mobile Money is charged in cedis only; the box is hidden for any other currency.
+- A "failed" from the network is not believed for the first 2 minutes of a Mobile Money prompt, and an unreachable Paystack leaves the attempt open instead of failing it.
+
+**Summary**
+- Tests: 439 passing. Typecheck, lint and `next build` pass.
+- Checked in the browser against stand-in data: checkout fields, tracking scenes, the Mobile Money box at desktop and phone width. The admin pages and the idle sign-out were not seen with a real sign-in.
+
+**Outstanding**
+- **Live payments are blocked.** The live Paystack key is set, but Paystack answers "No active channel to process transaction": the owner's Paystack account needs Mobile Money (and Card) switched on and the business activated for live payments. Until then no payment can start. Nothing has been paid for real, so Mobile Money on the site has not been tried against Paystack.
+- No real SMS or WhatsApp message has been sent (Arkesel and Meta accounts needed). Station and pick-up wording is untested with a real provider.
+- Geolocation ("Share my location") has not been tried on a real phone.
+- Still to do or confirm by the owner (see docs/launch.md): Supabase email sender (SMTP), the scheduled run, contact address and hours variables, legal pages switched on, backups and monitoring, a full test purchase, Lighthouse.
