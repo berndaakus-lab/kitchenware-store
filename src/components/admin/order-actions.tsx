@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { changeOrderStatus, saveOrderNotes } from "@/app/admin/(panel)/orders/actions";
+import { changeOrderStatus, markOrderPaid, saveOrderNotes } from "@/app/admin/(panel)/orders/actions";
 import { buttonClass, describedBy, Field, inputClass, Notice } from "@/components/ui";
 import { idleState } from "@/lib/admin/form-state";
 import { ACTION_LABEL, isDestructive, nextStatuses } from "@/lib/admin/orders";
@@ -15,13 +15,17 @@ export function OrderActions({
   status,
   paymentStatus,
   dispatchDetails,
+  canMarkPaid = false,
 }: {
   id: string;
   status: OrderStatus;
   paymentStatus: string;
   dispatchDetails: string | null;
+  /** Unpaid, with a payment Paystack reported for the wrong amount. */
+  canMarkPaid?: boolean;
 }) {
   const [state, action, pending] = useActionState(changeOrderStatus, idleState);
+  const [paidState, paidAction, paidPending] = useActionState(markOrderPaid, idleState);
   const next = nextStatuses(status, paymentStatus);
   const forward = next.filter((s) => !isDestructive(s));
   const destructive = next.filter(isDestructive);
@@ -33,7 +37,30 @@ export function OrderActions({
       <div aria-live="polite" className="empty:hidden">
         {state.status === "success" ? <Notice kind="success">{state.message}</Notice> : null}
         {state.status === "error" ? <Notice kind="error">{state.message}</Notice> : null}
+        {paidState.status === "success" ? <Notice kind="success">{paidState.message}</Notice> : null}
+        {paidState.status === "error" ? <Notice kind="error">{paidState.message}</Notice> : null}
       </div>
+
+      {canMarkPaid ? (
+        <details>
+          <summary className={`${buttonClass("primary", "w-full")} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+            Mark as paid
+          </summary>
+          <form action={paidAction} className="fade-up mt-3 flex flex-col gap-3 rounded-md border border-line-strong bg-surface p-4">
+            <input type="hidden" name="id" value={id} />
+            <p className="text-sm">
+              Paystack reported a different amount from the order total. Only do this after you have checked in Paystack that the
+              customer really paid. Stock is taken and the customer is told their payment arrived.
+            </p>
+            <Field label="What you checked" name="paid-note" error={paidState.errors?.note}>
+              <textarea id="paid-note" name="note" rows={2} maxLength={500} required defaultValue={paidState.values?.note ?? ""} className={inputClass} {...describedBy("paid-note", paidState.errors?.note)} />
+            </Field>
+            <button type="submit" disabled={paidPending} className={buttonClass("primary")}>
+              Yes, mark as paid
+            </button>
+          </form>
+        </details>
+      ) : null}
 
       {next.length === 0 ? <p className="text-sm text-ink-muted">Nothing more to do on this order.</p> : null}
 

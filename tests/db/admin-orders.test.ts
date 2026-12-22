@@ -251,3 +251,63 @@ describe("customers and dashboard", () => {
     });
   });
 });
+
+describe('marking a mismatched payment as paid', () => {
+  const markPaid = (id: string, note: string | null, who = admin) =>
+    as(db, { userId: who }, () => db.query(`select public.admin_mark_paid($1, $2)`, [id, note]));
+
+  /** A payment Paystack reported with the wrong amount: confirm_payment refuses it and flags the order. */
+  async function mismatched() {
+    const o = await order();
+    const ref = `MIS-${++seq}`;
+    await db.query(`insert into public.payments (order_id, reference, amount_minor, currency) values ($1, $2, $3, 'GHS')`, [o.id, ref, o.total]);
+    await db.query(`select * from public.confirm_payment($1, $2, 'GHS', null, 'ok', null)`, [ref, o.total - 100]);
+    return o;
+  }
+
+  it('accepts the payment, takes stock once and records who and why', async () => {
+    const o = await mismatched();
+    expect((await row(o.id)).status).toBe('pending_payment');
+    const before = await stock();
+    await markPaid(o.id, 'Checked in Paystack: customer paid in full');
+    const r = await row(o.id);
+    expect(r.status).toBe('paid');
+    expect(r.payment_status).toBe('paid');
+    expect(r.needs_attention).toBe(false);
+    expect(await stock()).toBe(before - 1);
+    const last = (await events(o.id)).at(-1)!;
+    expect(last.to_status).toBe('paid');
+    expect(last.actor_id).toBe(admin);
+    expect(last.note).toContain('Checked in Paystack');
+    const pay = await db.query<{ status: string; paid_at: string | null }>(`select status, paid_at from public.payments where order_id = $1`, [o.id]);
+    expect(pay.rows[0].status).toBe('success');
+    expect(pay.rows[0].paid_at).not.toBeNull();
+    await expect(markPaid(o.id, 'again')).rejects.toThrow('NOT_PAYABLE');
+    expect(await stock()).toBe(before - 1);
+  });
+
+  it('needs a reason', async () => {
+    const o = await mismatched();
+    await expect(markPaid(o.id, '  ')).rejects.toThrow('NOTE_REQUIRED');
+    expect((await row(o.id)).status).toBe('pending_payment');
+  });
+
+  it('refuses an order with no mismatched payment', async () => {
+    const o = await order();
+    await expect(markPaid(o.id, 'because')).rejects.toThrow('NO_MISMATCH');
+    const p = await paidOrder();
+    await expect(markPaid(p.id, 'because')).rejects.toThrow('NOT_PAYABLE');
+  });
+
+  it('refuses a cancelled order', async () => {
+    const o = await mismatched();
+    await setStatus(o.id, 'cancelled', { note: null });
+    await expect(markPaid(o.id, 'because')).rejects.toThrow('NOT_PAYABLE');
+  });
+
+  it('is for admins only', async () => {
+    const o = await mismatched();
+    await expect(markPaid(o.id, 'because', customer)).rejects.toThrow();
+    expect((await row(o.id)).status).toBe('pending_payment');
+  });
+});

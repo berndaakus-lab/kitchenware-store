@@ -118,7 +118,13 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/orde
         {/* On a phone the next step comes first, above the details. */}
         <section aria-labelledby="actions-heading" className="lg:col-start-2 lg:row-start-1">
           <h2 id="actions-heading" className="mb-3 text-heading">Next step</h2>
-          <OrderActions id={o.id} status={o.status} paymentStatus={o.payment_status} dispatchDetails={o.dispatch_details} />
+          <OrderActions
+            id={o.id}
+            status={o.status}
+            paymentStatus={o.payment_status}
+            dispatchDetails={o.dispatch_details}
+            canMarkPaid={o.status === "pending_payment" && payments.some((p) => p.status === "failed" && p.gateway_response?.startsWith("Amount mismatch"))}
+          />
         </section>
 
         <div className="flex min-w-0 flex-col gap-10 lg:col-start-1 lg:row-start-1">

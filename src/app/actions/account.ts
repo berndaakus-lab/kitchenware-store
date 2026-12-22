@@ -1,21 +1,26 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { siteConfig } from "@/config/site";
-import { getUserId } from "@/lib/account/auth";
+import { getCustomer, getUserId } from "@/lib/account/auth";
 import type { AccountState } from "@/lib/account/state";
 import {
+  deleteAccountSchema,
   emailLinkSchema,
   emailSchema,
   fieldErrors,
   newPasswordSchema,
+  profileSchema,
   safeAccountNext,
   signInSchema,
   signUpSchema,
 } from "@/lib/account/validation";
 import { errorState, formValues } from "@/lib/admin/form-state";
 import { hasPublicSupabaseEnv } from "@/lib/env";
+import { normalizePhone } from "@/lib/phone";
 import { allow, visitor } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const UNAVAILABLE = "Accounts aren't available right now. You can still check out as a guest.";
@@ -164,6 +169,81 @@ export async function updatePassword(_prev: AccountState, formData: FormData): P
   // Anyone else signed in with the old password is signed out.
   await supabase.auth.signOut({ scope: "others" });
   redirect("/account?password=updated");
+}
+
+/** What checkout can fill in for a signed-in customer. Null for guests, so checkout stays a guest form. */
+export type CheckoutPrefill = { name: string; phone: string; email: string };
+
+/**
+ * Called by the checkout form once it is on screen. Checkout pages are cached for everyone, so the session
+ * is read here (in an action) rather than while the page is built.
+ */
+export async function loadCheckoutPrefill(): Promise<CheckoutPrefill | null> {
+  if (!hasPublicSupabaseEnv()) return null;
+  const customer = await getCustomer();
+  if (!customer) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.from("profiles").select("phone").eq("id", customer.id).maybeSingle();
+  return { name: customer.name ?? "", phone: data?.phone ?? "", email: customer.email ?? "" };
+}
+
+/** Change the name and phone number saved on the account. They fill in checkout; past orders are not changed. */
+export async function updateProfile(_prev: AccountState, formData: FormData): Promise<AccountState> {
+  const values = formValues(formData);
+  const keep = { name: values.name ?? "", phone: values.phone ?? "" };
+  const parsed = profileSchema.safeParse(values);
+  if (!parsed.success) return errorState(CHECK, fieldErrors(parsed.error), keep);
+
+  let phone: string | null = null;
+  if (parsed.data.phone) {
+    phone = normalizePhone(parsed.data.phone, siteConfig.phoneCallingCode);
+    if (!phone) return errorState(CHECK, { phone: "Enter a phone number we can reach you on, like 024 123 4567." }, keep);
+  }
+
+  const userId = await getUserId();
+  if (!userId) return errorState("Your session has ended. Please sign in again.", undefined, keep);
+
+  const supabase = await createClient();
+  // Row Level Security lets a customer change only their own name and phone.
+  const { error } = await supabase.from("profiles").update({ full_name: parsed.data.name, phone }).eq("id", userId);
+  if (error) {
+    console.error("updateProfile failed", error.code, error.message);
+    return errorState(GENERIC, undefined, keep);
+  }
+  revalidatePath("/account");
+  return { status: "success", message: "Saved.", values: { name: parsed.data.name, phone: phone ?? "" } };
+}
+
+/**
+ * Delete the customer's own account. Asks for the password again, so a stolen session can't do it.
+ * The orders stay: the shop needs them for its records and for deliveries and refunds. They are
+ * unlinked from the account, and the name and phone saved on the account are removed.
+ */
+export async function deleteAccount(_prev: AccountState, formData: FormData): Promise<AccountState> {
+  const parsed = deleteAccountSchema.safeParse(formValues(formData));
+  if (!parsed.success) return errorState(CHECK, fieldErrors(parsed.error));
+  const customer = await getCustomer();
+  if (!customer?.email) return errorState("Your session has ended. Please sign in again.");
+
+  const supabase = await createClient();
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", customer.id).maybeSingle();
+  if (profile?.role === "admin") return errorState("Shop owner accounts can't be deleted here.");
+
+  if (!(await allow("signInAccount", customer.email))) return errorState(TOO_MANY);
+  const check = await supabase.auth.signInWithPassword({ email: customer.email, password: parsed.data.password });
+  if (check.error) {
+    if (isRateLimit(check.error.code)) return errorState(TOO_MANY);
+    return errorState(CHECK, { password: "That password is not right." });
+  }
+
+  // Deleting the user also removes the profile; orders keep their details and lose only the link.
+  const { error } = await createAdminClient().auth.admin.deleteUser(customer.id);
+  if (error) {
+    console.error("deleteUser failed", error.message);
+    return errorState(GENERIC);
+  }
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login?deleted=1");
 }
 
 export async function signOut(): Promise<void> {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
+import { loadCheckoutPrefill } from "@/app/actions/account";
 import { placeOrder } from "@/app/actions/checkout";
 import { Field, buttonClass, describedBy, inputClass, Busy } from "@/components/ui";
 import { siteConfig } from "@/config/site";
@@ -18,6 +19,26 @@ export function CheckoutForm({ zones }: { zones: DeliveryZone[] }) {
   const { lines, status, subtotalMinor, hasUnavailable, refresh } = useCartPricing();
   const [state, action, pending] = useActionState(placeOrder, idleOrderState);
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? "");
+
+  // A signed-in customer gets their saved details filled in. Only empty fields are filled, so nothing
+  // the customer has already typed is overwritten, and guests see no change at all.
+  const hasForm = hydrated && lines.length > 0;
+  useEffect(() => {
+    if (!hasForm) return;
+    let cancelled = false;
+    loadCheckoutPrefill()
+      .then((saved) => {
+        if (cancelled || !saved) return;
+        for (const field of ["name", "phone", "email"] as const) {
+          const input = document.getElementById(field);
+          if (input instanceof HTMLInputElement && input.value === "" && saved[field]) input.value = saved[field];
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [hasForm]);
 
   // When the server says an item changed, pull fresh prices so the cart explains what happened.
   useEffect(() => {

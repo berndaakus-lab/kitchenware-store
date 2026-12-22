@@ -47,6 +47,38 @@ export async function changeOrderStatus(_prev: FormState, formData: FormData): P
   return { status: "success", message: `Order is now ${label}.${restocked ? " Items are back in stock." : ""}` };
 }
 
+/**
+ * Accept a payment Paystack reported with the wrong amount, after the owner has checked it in Paystack.
+ * The database allows it only for an unpaid order that has such a payment, and needs a reason.
+ */
+export async function markOrderPaid(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await getAdmin())) return NOT_AUTHORISED;
+
+  const values = formValues(formData);
+  const id = values.id ?? "";
+  if (!UUID.test(id)) return errorState("That didn't look right. Reload the page.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_mark_paid", { p_order_id: id, p_note: values.note ?? "" });
+  if (error) {
+    if (error.message === "NOTE_REQUIRED") {
+      return errorState("Say what you checked, so there's a record of it.", { note: "A reason is needed." }, values);
+    }
+    if (error.message === "NOT_PAYABLE" || error.message === "NO_MISMATCH") {
+      refresh();
+      return errorState("This order can't be marked paid any more. The page now shows where it is.");
+    }
+    if (error.code === "42501") return NOT_AUTHORISED;
+    console.error("Mark as paid failed", error);
+    return errorState("Couldn't update the order. Try again in a moment.", undefined, values);
+  }
+
+  updateTag("catalogue"); // stock was taken
+  sendNotificationsSoon();
+  refresh();
+  return { status: "success", message: "Order is now paid." };
+}
+
 /** Stop or restart order messages for a phone number. */
 export async function setCustomerMessages(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!(await getAdmin())) return NOT_AUTHORISED;

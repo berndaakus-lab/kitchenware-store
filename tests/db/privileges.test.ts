@@ -10,6 +10,7 @@ const CUSTOMER_FUNCTIONS = [
   "adjust_stock",
   "admin_customers",
   "admin_dashboard",
+  "admin_mark_paid",
   "admin_set_opt_out",
   "admin_set_order_status",
   "admin_update_order",

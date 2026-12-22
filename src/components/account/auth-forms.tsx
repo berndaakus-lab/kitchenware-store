@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { confirmEmailLink, requestPasswordReset, resendConfirmation, signIn, signUp, updatePassword } from "@/app/actions/account";
+import { confirmEmailLink, deleteAccount, requestPasswordReset, resendConfirmation, signIn, signUp, updatePassword, updateProfile } from "@/app/actions/account";
 import { buttonClass, describedBy, Field, inputClass, Notice, Busy } from "@/components/ui";
 import { idleAccountState, type AccountState } from "@/lib/account/state";
 
@@ -171,6 +171,47 @@ export function NewPasswordForm() {
       <PasswordField label="New password" isNew error={state.errors?.password} />
       <button type="submit" disabled={pending} className={buttonClass("primary")}>
         {pending ? <Busy>Saving…</Busy> : "Save new password"}
+      </button>
+    </form>
+  );
+}
+
+export function ProfileForm({ name, phone }: { name: string; phone: string }) {
+  const [state, action, pending] = useActionState(updateProfile, idleAccountState);
+  const errors = state.errors ?? {};
+  return (
+    <form action={action} noValidate className="flex flex-col gap-5">
+      <div aria-live="polite" className="empty:hidden">
+        <Message state={state} />
+      </div>
+      <Field label="Full name" name="name" error={errors.name}>
+        <input id="name" name="name" autoComplete="name" required defaultValue={state.values?.name ?? name} className={inputClass} {...describedBy("name", errors.name)} />
+      </Field>
+      <Field label="Phone number (optional)" name="phone" error={errors.phone} hint="Fills in checkout for you. Orders you have already placed keep the number they were placed with.">
+        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={state.values?.phone ?? phone} className={inputClass} {...describedBy("phone", errors.phone, "hint")} />
+      </Field>
+      <button type="submit" disabled={pending} className={buttonClass("primary", "self-start")}>
+        {pending ? <Busy>Saving…</Busy> : "Save changes"}
+      </button>
+    </form>
+  );
+}
+
+export function DeleteAccountForm() {
+  const [state, action, pending] = useActionState(deleteAccount, idleAccountState);
+  const error = state.errors?.password;
+  return (
+    <form action={action} noValidate className="flex flex-col gap-5">
+      <Message state={state} />
+      <p className="max-w-[52ch]">
+        This removes your sign-in and the name and phone number saved on your account, and it can&apos;t be undone. Orders you have
+        placed are kept by the shop for its records and for delivery and refunds, but they are no longer linked to an account.
+      </p>
+      <Field label="Your password" name="password" error={error}>
+        <input id="password" name="password" type="password" autoComplete="current-password" required className={inputClass} {...describedBy("password", error)} />
+      </Field>
+      <button type="submit" disabled={pending} className={buttonClass("danger", "self-start")}>
+        {pending ? <Busy>Deleting…</Busy> : "Delete my account"}
       </button>
     </form>
   );

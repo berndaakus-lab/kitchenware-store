@@ -10,6 +10,11 @@ export const signUpSchema = z.object({
   password: newPassword,
 });
 export const signInSchema = z.object({ email, password: z.string().min(1, "Enter your password.") });
+export const profileSchema = z.object({
+  name: z.string().trim().min(1, "Enter your name.").max(120, "That name is too long."),
+  phone: z.string().trim().max(40, "That phone number is too long."),
+});
+export const deleteAccountSchema = z.object({ password: z.string().min(1, "Enter your password to confirm.") });
 export const emailSchema = z.object({ email });
 export const newPasswordSchema = z.object({ password: newPassword });
 

@@ -11,7 +11,7 @@ Go to `your-domain/admin` and sign in. It works on a phone.
    - **Mark as delivered**
 3. Check **Out of stock** and **Running low**.
 
-You can't mark an order as paid yourself. Only a payment confirmed by Paystack does that.
+You can't mark an order as paid yourself, with one exception: when Paystack reported a different amount from the order total, the order shows a **Mark as paid** button. Use it only after you have checked in your Paystack dashboard that the customer really paid. You must write what you checked, and it is kept in the order's history.
 
 Orders nobody pays for are cancelled automatically after three days.
 
@@ -23,7 +23,7 @@ It means money and the order don't match, or stock ran out after payment. Read t
 |---|---|
 | Paid, but not enough stock | Restock and send it, or contact the customer and refund |
 | Paid twice | Refund one payment in Paystack |
-| Wrong amount or currency | Contact the customer; refund in Paystack and cancel the order |
+| Wrong amount or currency | Check Paystack. If the customer really paid, use **Mark as paid** on the order and say what you checked. If not, contact the customer; refund in Paystack and cancel the order |
 | Paid after the order was cancelled | Refund in Paystack, or contact the customer and arrange a new order |
 
 When it's sorted, tick **I've dealt with this** and save.

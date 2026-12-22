@@ -111,6 +111,9 @@ async function Body({ searchParams }: { searchParams: PageProps<"/account">["sea
       </section>
 
       <section className="mt-10 flex flex-wrap items-center gap-3" aria-label="Account settings">
+        <Link href="/account/profile" className={buttonClass("secondary")}>
+          Your details
+        </Link>
         <Link href="/account/password" className={buttonClass("secondary")}>
           Change password
         </Link>
@@ -119,6 +122,9 @@ async function Body({ searchParams }: { searchParams: PageProps<"/account">["sea
             Sign out
           </button>
         </form>
+        <Link href="/account/delete" className="inline-flex min-h-11 items-center text-sm text-ink-muted underline underline-offset-4">
+          Delete account
+        </Link>
       </section>
     </>
   );
